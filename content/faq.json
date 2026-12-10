@@ -1,0 +1,18 @@
+{
+  "$note": "Copilot FAQ. Every answer must be written by Roshan in his own words. Copilot treats answer: null as 'I don't have that information' and offers the contact route instead. Do not fill these with guesses.",
+  "items": [
+    { "id": "target-roles", "question": "What roles is Roshan targeting?", "answer": null },
+    { "id": "current-status", "question": "What is Roshan doing now? (The site's experience ends Dec 2023 and the degree ended May 2024.)", "answer": null },
+    { "id": "availability", "question": "When can Roshan start?", "answer": null },
+    { "id": "location", "question": "Where is Roshan based, and is he open to relocation or remote work?", "answer": null },
+    { "id": "work-authorization", "question": "What should Copilot say about work authorization? (Leaving this null makes Copilot point to the contact route.)", "answer": null },
+    { "id": "why-hire", "question": "Why should I hire Roshan? (Your own pitch, 2-3 sentences. Copilot builds its summary card from this plus the evidence.)", "answer": null },
+    { "id": "strongest-project", "question": "Which project is Roshan proudest of, and why?", "answer": null },
+    { "id": "aws-experience", "question": "What has Roshan done with AWS? (AWS is on the Skills list but nothing on the site proves it yet.)", "answer": null },
+    { "id": "fidelity-detail", "question": "What did Roshan personally build at Fidelity, and what changed because of it? (Any numbers you are allowed to share.)", "answer": null },
+    { "id": "weddingz-detail", "question": "At Weddingz Bell, what was raised and what was patented? (The current line 'Raised and patented a company worth $6,100' is ambiguous.)", "answer": null },
+    { "id": "research", "question": "What are Roshan's research papers about, in plain words?", "answer": null },
+    { "id": "contact-preference", "question": "What is the best way to reach Roshan?", "answer": null },
+    { "id": "outside-work", "question": "What does Roshan enjoy outside work? (Explorer mode, optional.)", "answer": null }
+  ]
+}

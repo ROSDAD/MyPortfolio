@@ -1,0 +1,31 @@
+[
+  {
+    "id": "fidelity-2023",
+    "company": "Fidelity Investments",
+    "location": "Boston, MA",
+    "title": "Full Stack Engineer, Co-op",
+    "start": "2023-07",
+    "end": "2023-12",
+    "highlights": [
+      "Collaborated with a squad of 15, spearheading the development and maintenance of an End-to-End Document Extraction Tool.",
+      "Showcased expertise in Java 13, Spring Boot for REST APIs, AngularJS for UI, and SonarQube for code efficiency enhancements.",
+      "Instrumentally elevated tool efficiency, system performance, and overall reliability to foster operational excellence."
+    ],
+    "stack": ["Java", "Spring Boot", "REST API", "AngularJS", "SonarQube"]
+  },
+  {
+    "id": "weddingz-2020",
+    "company": "Weddingz Bell Pvt. Ltd.",
+    "location": "Pune, India",
+    "title": "Co-Founder, Full Stack Web Developer",
+    "start": "2020-12",
+    "end": "2022-02",
+    "highlights": [
+      "Recognized a problem to consolidate the plan of all wedding events in one place.",
+      "Initiated an innovative idea to plan all wedding events using distribution algorithms as per the user's budget.",
+      "Raised and patented a company worth $6,100 (₹500,000).",
+      "Hired a team of 3 and developed the website and received a collaborative industry experience in MVC Framework, Project Management and Business Analysis."
+    ],
+    "stack": ["MVC"]
+  }
+]

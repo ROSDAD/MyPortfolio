@@ -1,0 +1,34 @@
+[
+  {
+    "id": "northeastern-ms",
+    "institution": "Northeastern University",
+    "location": "Boston, MA",
+    "degree": "Master of Science in Information Systems",
+    "start": "2022-09",
+    "end": "2024-05",
+    "gpa": { "value": 3.76, "scale": 4.0 },
+    "coursework": [
+      "Data Science",
+      "Program Structures and Algorithms",
+      "Web Design",
+      "Application Engineering and Development"
+    ]
+  },
+  {
+    "id": "mumbai-be",
+    "institution": "University of Mumbai",
+    "location": "India",
+    "degree": "Bachelor of Engineering in Computer Engineering",
+    "start": "2018-08",
+    "end": "2022-05",
+    "gpa": { "value": 8.17, "scale": 10 },
+    "coursework": [
+      "Data Structures and Algorithms",
+      "Analysis of Algorithms",
+      "Operating Systems",
+      "Distributed Computing",
+      "Web Development",
+      "Object Oriented Programming"
+    ]
+  }
+]

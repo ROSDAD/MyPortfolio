@@ -1,0 +1,101 @@
+[
+  {
+    "id": "deppy",
+    "title": "Deppy: Your Virtual Companion",
+    "image": "/projects/deppy.webp",
+    "stack": ["Django", "Python", "JavaScript", "Natural Language Processing (NLP)", "Web Scraping", "HTML", "CSS", "Machine Learning", "TensorFlow"],
+    "problem": null,
+    "built": null,
+    "outcome": null,
+    "links": [
+      { "type": "code", "label": "GitHub", "url": "https://github.com/ROSDAD/Dr.-Deppy" },
+      { "type": "paper", "label": "Research Paper (Springer)", "url": "https://link.springer.com/chapter/10.1007/978-981-16-6460-1_37" },
+      { "type": "video", "label": "YouTube", "url": "https://www.youtube.com/watch?v=uun96RLq3P0" }
+    ],
+    "listedOnSite": true
+  },
+  {
+    "id": "mime",
+    "title": "MIME: Movement In Modern Electronics",
+    "image": "/projects/mime.webp",
+    "stack": ["Django", "Python", "JavaScript", "MediaPipe", "HTML", "CSS", "OpenCV", "TensorFlow"],
+    "problem": null,
+    "built": null,
+    "outcome": null,
+    "links": [
+      { "type": "code", "label": "GitHub", "url": "https://github.com/ROSDAD/ASL-1" },
+      { "type": "paper", "label": "Research Paper 1 (IEEE)", "url": "https://ieeexplore.ieee.org/document/9673251" },
+      { "type": "paper", "label": "Research Paper 2 (IEEE)", "url": "https://ieeexplore.ieee.org/document/9752213" },
+      { "type": "video", "label": "YouTube", "url": "https://www.youtube.com/watch?v=VQsse7N2dCk" }
+    ],
+    "listedOnSite": true
+  },
+  {
+    "id": "practo-clone",
+    "title": "Practo Clone",
+    "image": "/projects/practo.webp",
+    "stack": ["MongoDB", "Express.js", "React.js", "Node.js", "Redux", "JavaScript", "HTML", "CSS"],
+    "problem": null,
+    "built": null,
+    "outcome": null,
+    "links": [
+      { "type": "code", "label": "GitHub", "url": "https://github.com/ROSDAD/Web-Design-Final-Project" }
+    ],
+    "listedOnSite": true
+  },
+  {
+    "id": "click-to-cart",
+    "title": "Click-To-Cart",
+    "image": "/projects/click2cart.webp",
+    "stack": ["Java", "MySQL", "OpenCage", "Java Swing", "SMTP"],
+    "problem": null,
+    "built": null,
+    "outcome": null,
+    "links": [
+      { "type": "code", "label": "GitHub", "url": "https://github.com/ROSDAD/click-to-cart" }
+    ],
+    "listedOnSite": true
+  },
+  {
+    "id": "dfs",
+    "title": "Distributed File System (DFS)",
+    "image": "/projects/dfs.webp",
+    "stack": ["Python", "Distributed File Systems", "Socket Programming"],
+    "problem": null,
+    "built": null,
+    "outcome": null,
+    "links": [
+      { "type": "code", "label": "GitHub", "url": "https://github.com/ROSDAD/DFS-using-Python" }
+    ],
+    "listedOnSite": true
+  },
+  {
+    "id": "tweesent",
+    "title": "TweeSent - Sentiment Analysis of COVID-19 Tweets",
+    "context": "IBM Hack Challenge 2020",
+    "image": "/projects/tweesent.webp",
+    "stack": ["Django", "Python", "JavaScript", "Natural Language Processing (NLP)", "Tweepy", "HTML", "CSS", "Machine Learning", "TextBlob"],
+    "problem": null,
+    "built": null,
+    "outcome": null,
+    "links": [
+      { "type": "code", "label": "GitHub", "url": "https://github.com/ROSDAD/Sentiment-Analysis-1" },
+      { "type": "video", "label": "YouTube", "url": "https://www.youtube.com/watch?v=mIvGXdfe2J0" }
+    ],
+    "listedOnSite": true
+  },
+  {
+    "id": "portfolio-site",
+    "title": "This portfolio (Windows-desktop site)",
+    "image": null,
+    "stack": ["Next.js", "React.js", "MUI", "Bootstrap", "JavaScript", "CSS", "GitHub Actions"],
+    "problem": null,
+    "built": null,
+    "outcome": null,
+    "links": [
+      { "type": "code", "label": "GitHub", "url": "https://github.com/ROSDAD/MyPortfolio" }
+    ],
+    "listedOnSite": false,
+    "$note": "Stack taken from package.json. Not shown in the Projects window today - Roshan to decide whether to list it."
+  }
+]
