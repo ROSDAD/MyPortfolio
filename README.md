@@ -2,7 +2,7 @@
 
 A portfolio you explore like a Windows desktop: Education, Skills, Projects, Experience, Certifications, Activities and Contact open as windows. Phones and small tablets get a stacked, readable layout with the same content.
 
-Live: https://rosdad.github.io/MyPortfolio
+Live: https://www.roshandadlani.com (rosdad.github.io/MyPortfolio redirects there)
 
 ## Run it
 
@@ -14,13 +14,7 @@ npm run dev        # http://localhost:3000
 npm run check      # lint + typecheck + unit tests + production build
 ```
 
-To preview the production build the way GitHub Pages serves it:
-
-```bash
-NEXT_PUBLIC_BASE_PATH=/MyPortfolio npm run build
-```
-
-On Windows Git Bash, prefix that with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites `/MyPortfolio` into a Windows path.
+`npm run build` writes the static site to `out/`, and `npm run preview` serves it. The site is served from the root of its domain, so no base path is needed. If it is ever served from a subpath again, set `NEXT_PUBLIC_BASE_PATH` (e.g. `/MyPortfolio`) at build time; the Pages workflow reads it from the Pages settings automatically. On Windows Git Bash, prefix such a command with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites `/MyPortfolio` into a Windows path.
 
 ## Changing content
 

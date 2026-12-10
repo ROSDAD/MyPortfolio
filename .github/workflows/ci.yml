@@ -28,13 +28,5 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - name: Build (same base path as GitHub Pages)
-        run: npm run build
-        env:
-          NEXT_PUBLIC_BASE_PATH: /MyPortfolio
-      - name: Every asset URL in the HTML carries the base path
-        run: |
-          if grep -oE '(src|href)="/[^"]*"' out/index.html | grep -v '"/MyPortfolio'; then
-            echo "::error::Found asset URLs without the /MyPortfolio base path (this is what broke the old site)"
-            exit 1
-          fi
+      # Production is served from the root of www.roshandadlani.com, so no base path.
+      - run: npm run build

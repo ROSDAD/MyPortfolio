@@ -1,7 +1,7 @@
 import { education, experience, profile } from "./content";
 
 /** Public URL of the site, without a trailing slash. Set per environment at build time. */
-export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://rosdad.github.io/MyPortfolio").replace(/\/$/, "");
+export const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.roshandadlani.com").replace(/\/$/, "");
 
 const latestDegree = education[0];
 const latestRole = experience[0];

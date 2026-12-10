@@ -21,7 +21,7 @@ Completed 10 December 2026 on branch `phase-1-modernize`.
 - **Accessibility:** real buttons and links, labelled window controls, keyboard support (Enter opens, Escape closes), visible focus, `prefers-reduced-motion`.
 - **SEO:** title, description, Open Graph, canonical URL, `robots.txt`, `sitemap.xml`. All content is in the static HTML.
 - **Images:** the roughly 14 MB of original images the site used became about 0.75 MB of WebP (all of `public/`). Originals are kept in `assets-src/`, and `npm run images` regenerates the WebP files.
-- **Deploy:** the old workflow is replaced with `pages.yml`. The base path now comes from the Pages settings instead of a broken config rewrite, and a build step fails if any asset URL lacks the base path, which is the bug that blanked the old site.
+- **Deploy:** the old workflow is replaced with `pages.yml`. The base path now comes from the Pages settings: empty for www.roshandadlani.com, `/MyPortfolio` only if the site were served from github.io again. That ends the old trade-off where a hard-coded `basePath` fixed the deployed site but blanked `npm run dev`. If a base path is set, a build step fails when any asset URL lacks it.
 
 ## Numbers to know
 
