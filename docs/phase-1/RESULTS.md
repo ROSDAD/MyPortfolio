@@ -7,8 +7,8 @@ Completed 10 December 2026 on branch `phase-1-modernize`.
 | Criterion | Result |
 |---|---|
 | Builds clean in CI | `npm run check` passes locally from a clean `npm ci`: lint, typecheck, 33 unit tests, production build. The same steps run in `.github/workflows/ci.yml`. |
-| Lighthouse 90+ on the fallback (mobile) layout | Mobile: **Performance 94**, Accessibility 100, Best Practices 100, SEO 100. Desktop: 100 / 100 / 100 / 100. |
-| Windows controllable programmatically | Central window manager (`src/lib/window-manager.ts`) plus a validated action allowlist (`src/lib/desktop-actions.ts`), unit-tested. An 18-step browser test (drag, focus, minimize, restore, maximize, Escape, start-menu search, lock screen, lazy contact form) passed with no console errors or failed requests. |
+| Lighthouse 90+ on the fallback (mobile) layout | Mobile: **Performance 95**, Accessibility 100, Best Practices 100, SEO 100. Desktop: 100 / 100 / 100 / 100. |
+| Windows controllable programmatically | Central window manager (`src/lib/window-manager.ts`) plus a validated action allowlist (`src/lib/desktop-actions.ts`), unit-tested. A 22-step browser test (lock screen on load on desktop and not on phones, drag, focus, minimize, restore, maximize, Escape, start-menu search, lazy contact form) passed with no console errors or failed requests. |
 
 ## What changed
 
@@ -31,5 +31,5 @@ Completed 10 December 2026 on branch `phase-1-modernize`.
 ## Not changed on purpose
 
 - **Contact form** still sends through EmailJS with the same template. Phase 2 swaps `src/lib/contact.ts` to Lambda + SES.
-- **Lock screen** is still reached from Start → Power, as before. The boot screen and role picker come in Phase 3.
+- **Lock screen** opens on every desktop visit and from Start → Power, as before. It is skipped on phones, where the stacked layout is shown directly. The boot screen and role picker come in Phase 3.
 - **Content wording** is unchanged. Open questions are in `docs/phase-0/REVIEW.md`.

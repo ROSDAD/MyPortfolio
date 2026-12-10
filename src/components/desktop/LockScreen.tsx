@@ -1,13 +1,18 @@
 "use client";
 import { Box, ButtonBase, Dialog, Typography } from "@mui/material";
+import { useId } from "react";
 import { asset } from "@/lib/asset";
 import { formatLongDate, formatTime, useNow } from "./useNow";
 
-/** Reached from Start → Power. Phase 3 turns this into the boot + role-picker screen. */
+/** Shown on every desktop visit and from Start → Power. Phase 3 turns this into the boot + role-picker screen. */
 export function LockScreen({ open, onUnlock }: { open: boolean; onUnlock: () => void }) {
   const now = useNow();
+  const titleId = useId();
   return (
-    <Dialog fullScreen open={open} onClose={onUnlock} aria-label="Lock screen">
+    <Dialog fullScreen open={open} onClose={onUnlock} aria-labelledby={titleId}>
+      <h2 id={titleId} className="visually-hidden">
+        Lock screen
+      </h2>
       <ButtonBase
         onClick={onUnlock}
         aria-label="Unlock"

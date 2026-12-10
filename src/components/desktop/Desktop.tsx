@@ -65,6 +65,14 @@ function WindowLayer() {
 export function Desktop() {
   const [locked, setLocked] = useState(false);
 
+  // As on the original site, every visit starts at the lock screen, but only on
+  // the desktop layout: the dialog covers the whole page, mobile layout included.
+  // Decided after mount so the server HTML (and search engines) see the content.
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (window.matchMedia("(min-width: 900px)").matches) setLocked(true);
+  }, []);
+
   useEffect(() => {
     const preload = () => void loadAppWindow();
     if ("requestIdleCallback" in window) {
