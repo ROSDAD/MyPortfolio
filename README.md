@@ -1,34 +1,51 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Roshan Dadlani — Portfolio
 
-## Getting Started
+A portfolio you explore like a Windows desktop: Education, Skills, Projects, Experience, Certifications, Activities and Contact open as windows. Phones and small tablets get a stacked, readable layout with the same content.
 
-First, run the development server:
+Live: https://rosdad.github.io/MyPortfolio
+
+## Run it
+
+Requires Node.js 24 (see `.nvmrc`).
 
 ```bash
-npm run dev
-# or
-yarn dev
+npm ci
+npm run dev        # http://localhost:3000
+npm run check      # lint + typecheck + unit tests + production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+To preview the production build the way GitHub Pages serves it:
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+```bash
+NEXT_PUBLIC_BASE_PATH=/MyPortfolio npm run build
+```
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+On Windows Git Bash, prefix that with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites `/MyPortfolio` into a Windows path.
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+## Changing content
 
-## Learn More
+All career content lives in [`content/`](content/) as JSON: profile, education, experience, projects, skills, certifications, activities and the Copilot FAQ. The desktop windows, the mobile layout and (from Phase 4) Roshan Copilot all read these files, so one edit updates everything. `npm test` checks the files: unique ids, valid dates, existing images, and that every skill's evidence points at a real project, job or certification.
 
-To learn more about Next.js, take a look at the following resources:
+Images: put originals in `assets-src/`, then run `npm run images` to write web-sized WebP files into `public/`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## How it's built
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+| Path | What |
+|---|---|
+| `src/app/` | Next.js App Router: layout, page, metadata, robots, sitemap |
+| `src/components/desktop/` | Desktop shell: icons, windows, taskbar, start menu, lock screen |
+| `src/components/sections/` | One component per window's content, shared by desktop and mobile |
+| `src/components/mobile/` | Stacked layout below 900 px |
+| `src/lib/window-manager.ts` | Pure reducer that owns every window's state (open, focus, minimize, maximize, filter, highlight) |
+| `src/lib/desktop-actions.ts` | Validated allowlist of actions that may drive the desktop (Copilot's entry point) |
+| `src/lib/content.ts` | Typed access to `content/` |
+| `tests/` | Vitest unit tests |
 
-## Deploy on Vercel
+The site is a fully static export (`output: "export"`). The URL subpath comes from `NEXT_PUBLIC_BASE_PATH`, and every file in `public/` is referenced through `asset()` so the subpath is never forgotten.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deployment
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+- **CI** (`.github/workflows/ci.yml`) runs lint, typecheck, tests and a build on every pull request.
+- **GitHub Pages** (`.github/workflows/pages.yml`) deploys `master`. This is interim: Phase 2 moves hosting to AWS (S3 + CloudFront).
+
+The rebuild plan and its phases are tracked in `docs/`.

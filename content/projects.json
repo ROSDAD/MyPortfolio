@@ -2,7 +2,7 @@
   {
     "id": "deppy",
     "title": "Deppy: Your Virtual Companion",
-    "image": "/projects/deppy.png",
+    "image": "/projects/deppy.webp",
     "stack": ["Django", "Python", "JavaScript", "Natural Language Processing (NLP)", "Web Scraping", "HTML", "CSS", "Machine Learning", "TensorFlow"],
     "problem": null,
     "built": null,
@@ -17,7 +17,7 @@
   {
     "id": "mime",
     "title": "MIME: Movement In Modern Electronics",
-    "image": "/projects/MIME.png",
+    "image": "/projects/mime.webp",
     "stack": ["Django", "Python", "JavaScript", "MediaPipe", "HTML", "CSS", "OpenCV", "TensorFlow"],
     "problem": null,
     "built": null,
@@ -33,7 +33,7 @@
   {
     "id": "practo-clone",
     "title": "Practo Clone",
-    "image": "/projects/practo.png",
+    "image": "/projects/practo.webp",
     "stack": ["MongoDB", "Express.js", "React.js", "Node.js", "Redux", "JavaScript", "HTML", "CSS"],
     "problem": null,
     "built": null,
@@ -46,7 +46,7 @@
   {
     "id": "click-to-cart",
     "title": "Click-To-Cart",
-    "image": "/projects/click2cart.png",
+    "image": "/projects/click2cart.webp",
     "stack": ["Java", "MySQL", "OpenCage", "Java Swing", "SMTP"],
     "problem": null,
     "built": null,
@@ -59,7 +59,7 @@
   {
     "id": "dfs",
     "title": "Distributed File System (DFS)",
-    "image": "/projects/DFS.png",
+    "image": "/projects/dfs.webp",
     "stack": ["Python", "Distributed File Systems", "Socket Programming"],
     "problem": null,
     "built": null,
@@ -73,7 +73,7 @@
     "id": "tweesent",
     "title": "TweeSent - Sentiment Analysis of COVID-19 Tweets",
     "context": "IBM Hack Challenge 2020",
-    "image": "/projects/Tweesent.png",
+    "image": "/projects/tweesent.webp",
     "stack": ["Django", "Python", "JavaScript", "Natural Language Processing (NLP)", "Tweepy", "HTML", "CSS", "Machine Learning", "TextBlob"],
     "problem": null,
     "built": null,

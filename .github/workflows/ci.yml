@@ -1,0 +1,40 @@
+# Checks every pull request and every push to a branch other than master.
+# A red check blocks the merge: lint, types, unit tests and a production build.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches-ignore: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build (same base path as GitHub Pages)
+        run: npm run build
+        env:
+          NEXT_PUBLIC_BASE_PATH: /MyPortfolio
+      - name: Every asset URL in the HTML carries the base path
+        run: |
+          if grep -oE '(src|href)="/[^"]*"' out/index.html | grep -v '"/MyPortfolio'; then
+            echo "::error::Found asset URLs without the /MyPortfolio base path (this is what broke the old site)"
+            exit 1
+          fi

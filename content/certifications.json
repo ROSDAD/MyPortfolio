@@ -5,7 +5,7 @@
     "code": "AZ-900",
     "issuer": "Microsoft",
     "issued": null,
-    "image": "/certifications/AZ900.png",
+    "image": "/certifications/az900.webp",
     "verifyUrl": "https://www.credly.com/badges/129ab566-be35-42c9-bad8-30c95e55e955/public_url"
   },
   {
@@ -14,7 +14,7 @@
     "code": "DP-900",
     "issuer": "Microsoft",
     "issued": null,
-    "image": "/certifications/DP900.png",
+    "image": "/certifications/dp900.webp",
     "verifyUrl": "https://www.credly.com/badges/c3f1f726-f007-4661-89b3-ac9365863952/public_url"
   }
 ]
