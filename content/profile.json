@@ -1,0 +1,30 @@
+{
+  "$note": "Single source of truth for the site and Roshan Copilot. Extracted from the live code on 2026-12-10. null = not stated anywhere on the site; Roshan to fill in.",
+  "name": "Roshan Dadlani",
+  "handle": "ROSDAD",
+  "headline": null,
+  "summary": null,
+  "location": null,
+  "photo": null,
+  "greeting": "Hi! You're Now Signed In As Roshan Dadlani. Feel Free To Roam Around!",
+  "contact": {
+    "email": "dadlani.r@northeastern.edu",
+    "emailNote": "University address from the Contact window. Graduated May 2024 - confirm it still receives mail.",
+    "contactFormProvider": "emailjs (to be replaced by Lambda + SES in Phase 2)"
+  },
+  "resume": {
+    "url": "https://drive.google.com/file/d/1hy5NVFDBTKZ4CxFeyvnZ8JIjNBj7xp5t/view?usp=drive_link",
+    "lastUpdated": "2025-02-20",
+    "public": true
+  },
+  "links": [
+    { "id": "github", "label": "GitHub", "url": "https://github.com/ROSDAD", "handle": "ROSDAD" },
+    { "id": "linkedin", "label": "LinkedIn", "url": "https://www.linkedin.com/in/roshan-dadlani/", "handle": "roshan-dadlani" },
+    { "id": "scholar", "label": "Google Scholar", "url": "https://scholar.google.com/citations?user=B2TnCsYAAAAJ&hl=en&oi=sra" },
+    { "id": "youtube", "label": "YouTube", "url": "https://www.youtube.com/@roshandadlani" },
+    { "id": "discord", "label": "Discord", "url": "https://discord.gg/TnZrHTyUPu", "handle": "ROSDAD" },
+    { "id": "instagram", "label": "Instagram", "url": "https://www.instagram.com/roshan_dadlani/", "handle": "roshan_dadlani" },
+    { "id": "spotify", "label": "Spotify", "url": "https://open.spotify.com/user/31nlhpj2gedrnkg2k6zvzsoghq6q?si=4a0179392f2b4f70" },
+    { "id": "slack", "label": "Slack", "url": "https://acmeco.slack.com/team/U042F3WRYJK", "handle": "ROSDAD", "note": "Workspace 'acmeco' - confirm this link is still valid or drop it." }
+  ]
+}

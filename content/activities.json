@@ -1,0 +1,52 @@
+[
+  {
+    "id": "iste-chair",
+    "role": "Chairperson",
+    "organization": "Indian Society for Technical Education",
+    "start": "2021-08",
+    "end": "2022-05",
+    "highlights": [
+      "Undertook crucial decisions for society and raised funds of over $2,400 (₹192,000) through memberships and sponsorships annually."
+    ]
+  },
+  {
+    "id": "iste-secretary",
+    "role": "Managing Secretary",
+    "organization": "Indian Society for Technical Education",
+    "start": "2020-08",
+    "end": "2021-05",
+    "highlights": [
+      "Managed Technical, Operations, Graphics and Public Relations Teams efficiently and implemented technical events smoothly with record-breaking participation of more than 2500 annually with a team of 40 reporting directly to me."
+    ]
+  },
+  {
+    "id": "iste-tech-officer",
+    "role": "Technical Officer",
+    "organization": "Indian Society for Technical Education",
+    "start": "2019-08",
+    "end": "2020-05",
+    "highlights": [
+      "Organized and maintained about 15 highly functioning seamless Technical Events in a team of 14 and scored more than 1500 participants in an annual period."
+    ]
+  },
+  {
+    "id": "class-rep",
+    "role": "Class Representative",
+    "organization": "Vivekanand Education Society's Institute of Technology",
+    "start": "2018-08",
+    "end": "2022-05",
+    "highlights": [
+      "Served as a proactive Class Representative for a diverse cohort of 73 students, bridging the communication divide between fellow students and college authorities to enhance overall operational efficiency."
+    ]
+  },
+  {
+    "id": "ngo-volunteer",
+    "role": "Volunteer",
+    "organization": "Saraswati Shikshan Sanstha, Ramabai Baalsadan (NGO)",
+    "start": "2019-01",
+    "end": "2019-03",
+    "highlights": [
+      "Volunteered to support the distribution of clothing and books, the celebration of Indian festivals, and the teaching of graciousness to more than 50 underprivileged children."
+    ]
+  }
+]

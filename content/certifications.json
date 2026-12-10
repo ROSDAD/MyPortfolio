@@ -1,0 +1,20 @@
+[
+  {
+    "id": "az-900",
+    "name": "Microsoft Certified: Azure Fundamentals",
+    "code": "AZ-900",
+    "issuer": "Microsoft",
+    "issued": null,
+    "image": "/certifications/AZ900.png",
+    "verifyUrl": "https://www.credly.com/badges/129ab566-be35-42c9-bad8-30c95e55e955/public_url"
+  },
+  {
+    "id": "dp-900",
+    "name": "Microsoft Certified: Azure Data Fundamentals",
+    "code": "DP-900",
+    "issuer": "Microsoft",
+    "issued": null,
+    "image": "/certifications/DP900.png",
+    "verifyUrl": "https://www.credly.com/badges/c3f1f726-f007-4661-89b3-ac9365863952/public_url"
+  }
+]
