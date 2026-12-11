@@ -23,7 +23,6 @@ const loadLockScreen = () => import("./LockScreen").then((m) => m.LockScreen);
 const LockScreen = dynamic(loadLockScreen, { ssr: false });
 const CopilotPanel = dynamic(() => import("./CopilotPanel").then((m) => m.CopilotPanel), { ssr: false });
 
-const NUDGE_KEY = "portfolio.copilot.nudged";
 /** Set once the visitor opens the assistant; until then its button pulses. */
 const OPENED_KEY = "portfolio.copilot.opened";
 const NUDGE_DELAY_MS = 1500;
@@ -89,8 +88,8 @@ function WindowLayer() {
 type Phase = "desktop" | "boot" | "lock";
 
 /**
- * Roshan's Assistant's taskbar button and panel. To get noticed: a hint bubble once per
- * visit, and a pulsing button with a "new" badge until the visitor first opens it.
+ * Roshan's Assistant's taskbar button and panel. To get noticed: a hint bubble on every
+ * page load, and a pulsing button with a "new" badge until the visitor first opens it.
  */
 function useCopilot(role: Role | null, onDesktop: boolean) {
   const [open, setOpen] = useState(false);
@@ -111,12 +110,6 @@ function useCopilot(role: Role | null, onDesktop: boolean) {
 
   useEffect(() => {
     if (!CHAT_API_URL || !role || !onDesktop) return;
-    try {
-      if (sessionStorage.getItem(NUDGE_KEY)) return;
-      sessionStorage.setItem(NUDGE_KEY, "1");
-    } catch {
-      // Storage blocked: the nudge may show again on the next load, which is fine.
-    }
     const show = window.setTimeout(() => setNudge(true), NUDGE_DELAY_MS);
     const hide = window.setTimeout(() => setNudge(false), NUDGE_DELAY_MS + NUDGE_SHOW_MS);
     return () => {
