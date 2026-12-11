@@ -25,7 +25,9 @@ import type { Construct } from "constructs";
 export interface PortfolioConfig {
   /** Apex domain, e.g. roshandadlani.com. */
   domain: string;
-  /** Attach www + apex to CloudFront. Off for the first deploy (test on *.cloudfront.net). */
+  /** Create S3 + CloudFront hosting. Off until AWS clears the account for CloudFront; the contact API works either way. */
+  hosting: boolean;
+  /** Attach www + apex to CloudFront (needs `hosting`). Off for the first deploy (test on *.cloudfront.net). */
   customDomain: boolean;
   /** Where contact-form messages are delivered. */
   contactTo: string;
@@ -48,78 +50,12 @@ export class PortfolioStack extends Stack {
   constructor(scope: Construct, id: string, cfg: PortfolioConfig, props?: StackProps) {
     super(scope, id, props);
     const www = `www.${cfg.domain}`;
+    if (cfg.customDomain && !cfg.hosting) throw new Error("customDomain needs hosting=true");
 
-    // ---- Static site: private bucket, CloudFront in front ----------------
-    const bucket = new s3.Bucket(this, "SiteBucket", {
-      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
-      encryption: s3.BucketEncryption.S3_MANAGED,
-      enforceSSL: true,
-      // One `cdk destroy` removes everything, per the plan's cost guard.
-      removalPolicy: RemovalPolicy.DESTROY,
-      autoDeleteObjects: true,
-    });
-
-    const releases = new cloudfront.KeyValueStore(this, "Releases", {
-      comment: "current = the release folder CloudFront serves",
-    });
-
-    const viewerRequest = new cloudfront.Function(this, "ViewerRequest", {
-      runtime: cloudfront.FunctionRuntime.JS_2_0,
-      keyValueStore: releases,
-      comment: "apex->www redirect, index.html, current release",
-      code: cloudfront.FunctionCode.fromInline(
-        readFileSync(join(here, "viewer-request.js"), "utf8")
-          .replace("__KVS_ID__", releases.keyValueStoreId)
-          .replace("__APEX__", cfg.customDomain ? cfg.domain : "")
-          .replace("__WWW__", www),
-      ),
-    });
-
-    const headers = new cloudfront.ResponseHeadersPolicy(this, "SecurityHeaders", {
-      securityHeadersBehavior: {
-        strictTransportSecurity: { accessControlMaxAge: Duration.days(365), includeSubdomains: false, override: true },
-        contentTypeOptions: { override: true },
-        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
-        referrerPolicy: { referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN, override: true },
-      },
-    });
-
-    // DNS stays at Namecheap, so the certificate is validated by a CNAME you add
-    // there by hand; the deploy waits until it is in place.
-    const certificate = cfg.customDomain
-      ? new acm.Certificate(this, "Certificate", {
-          domainName: www,
-          subjectAlternativeNames: [cfg.domain],
-          validation: acm.CertificateValidation.fromDns(),
-        })
-      : undefined;
-
-    const distribution = new cloudfront.Distribution(this, "Site", {
-      comment: `Portfolio ${www}`,
-      defaultBehavior: {
-        origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
-        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
-        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
-        responseHeadersPolicy: headers,
-        functionAssociations: [{ function: viewerRequest, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
-        compress: true,
-      },
-      // A missing key comes back from S3 as 403 (no list permission): show the site's 404 page.
-      errorResponses: [403, 404].map((httpStatus) => ({
-        httpStatus,
-        responseHttpStatus: 404,
-        responsePagePath: "/404.html",
-        ttl: Duration.minutes(1),
-      })),
-      priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
-      httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
-      ...(certificate
-        ? { certificate, domainNames: [www, cfg.domain], minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021 }
-        : {}),
-    });
+    const site = cfg.hosting ? this.createSite(cfg, www) : undefined;
 
     const siteOrigins = [
-      `https://${distribution.distributionDomainName}`,
+      ...(site ? [`https://${site.distribution.distributionDomainName}`] : []),
       ...(cfg.customDomain ? [`https://${www}`, `https://${cfg.domain}`] : []),
       // The live GitHub Pages site serves www until the DNS switch.
       `https://${www}`,
@@ -157,7 +93,7 @@ export class PortfolioStack extends Stack {
         CONTACT_TO: cfg.contactTo,
         CONTACT_FROM: cfg.contactFrom,
         TURNSTILE_SECRET_PARAM: cfg.turnstileSecretParam,
-        ALLOWED_HOSTNAMES: [distribution.distributionDomainName, www, cfg.domain, "localhost"].join(","),
+        ALLOWED_HOSTNAMES: [...(site ? [site.distribution.distributionDomainName] : []), www, cfg.domain, "localhost"].join(","),
         PER_IP_PER_HOUR: "3",
         PER_DAY: "50",
       },
@@ -226,26 +162,29 @@ export class PortfolioStack extends Stack {
         },
       }),
     });
-    bucket.grantReadWrite(deployRole, "releases/*");
-    bucket.grantPut(deployRole, "404.html");
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({ actions: ["s3:ListBucket"], resources: [bucket.bucketArn] }),
-    );
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({ actions: ["s3:DeleteObject"], resources: [bucket.arnForObjects("releases/*")] }),
-    );
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ["cloudfront-keyvaluestore:DescribeKeyValueStore", "cloudfront-keyvaluestore:GetKey", "cloudfront-keyvaluestore:PutKey"],
-        resources: [releases.keyValueStoreArn],
-      }),
-    );
-    deployRole.addToPolicy(
-      new iam.PolicyStatement({
-        actions: ["cloudfront:CreateInvalidation"],
-        resources: [this.formatArn({ service: "cloudfront", region: "", resource: "distribution", resourceName: distribution.distributionId })],
-      }),
-    );
+    if (site) {
+      const { bucket, releases, distribution } = site;
+      bucket.grantReadWrite(deployRole, "releases/*");
+      bucket.grantPut(deployRole, "404.html");
+      deployRole.addToPolicy(
+        new iam.PolicyStatement({ actions: ["s3:ListBucket"], resources: [bucket.bucketArn] }),
+      );
+      deployRole.addToPolicy(
+        new iam.PolicyStatement({ actions: ["s3:DeleteObject"], resources: [bucket.arnForObjects("releases/*")] }),
+      );
+      deployRole.addToPolicy(
+        new iam.PolicyStatement({
+          actions: ["cloudfront-keyvaluestore:DescribeKeyValueStore", "cloudfront-keyvaluestore:GetKey", "cloudfront-keyvaluestore:PutKey"],
+          resources: [releases.keyValueStoreArn],
+        }),
+      );
+      deployRole.addToPolicy(
+        new iam.PolicyStatement({
+          actions: ["cloudfront:CreateInvalidation"],
+          resources: [this.formatArn({ service: "cloudfront", region: "", resource: "distribution", resourceName: distribution.distributionId })],
+        }),
+      );
+    }
     deployRole.addToPolicy(
       new iam.PolicyStatement({ actions: ["cloudformation:DescribeStacks"], resources: [this.stackId] }),
     );
@@ -258,14 +197,89 @@ export class PortfolioStack extends Stack {
     );
 
     // ---- Outputs the deploy workflow and the runbook read -----------------
-    new CfnOutput(this, "BucketName", { value: bucket.bucketName });
-    new CfnOutput(this, "DistributionId", { value: distribution.distributionId });
-    new CfnOutput(this, "DistributionDomain", { value: distribution.distributionDomainName });
-    new CfnOutput(this, "ReleasesKvsArn", { value: releases.keyValueStoreArn });
+    if (site) {
+      new CfnOutput(this, "BucketName", { value: site.bucket.bucketName });
+      new CfnOutput(this, "DistributionId", { value: site.distribution.distributionId });
+      new CfnOutput(this, "DistributionDomain", { value: site.distribution.distributionDomainName });
+      new CfnOutput(this, "ReleasesKvsArn", { value: site.releases.keyValueStoreArn });
+    }
     new CfnOutput(this, "ContactApiUrl", { value: `${api.apiEndpoint}/contact` });
     new CfnOutput(this, "DeployRoleArn", { value: deployRole.roleArn });
     domainIdentity.dkimRecords.forEach((r, i) =>
       new CfnOutput(this, `DkimRecord${i + 1}`, { value: `CNAME ${r.name} -> ${r.value}` }),
     );
+  }
+
+  /** S3 + CloudFront hosting. Skipped while `hosting` is off (account not yet cleared for CloudFront). */
+  private createSite(cfg: PortfolioConfig, www: string) {
+    // ---- Static site: private bucket, CloudFront in front ----------------
+    const bucket = new s3.Bucket(this, "SiteBucket", {
+      blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
+      encryption: s3.BucketEncryption.S3_MANAGED,
+      enforceSSL: true,
+      // One `cdk destroy` removes everything, per the plan's cost guard.
+      removalPolicy: RemovalPolicy.DESTROY,
+      autoDeleteObjects: true,
+    });
+
+    const releases = new cloudfront.KeyValueStore(this, "Releases", {
+      comment: "current = the release folder CloudFront serves",
+    });
+
+    const viewerRequest = new cloudfront.Function(this, "ViewerRequest", {
+      runtime: cloudfront.FunctionRuntime.JS_2_0,
+      keyValueStore: releases,
+      comment: "apex->www redirect, index.html, current release",
+      code: cloudfront.FunctionCode.fromInline(
+        readFileSync(join(here, "viewer-request.js"), "utf8")
+          .replace("__KVS_ID__", releases.keyValueStoreId)
+          .replace("__APEX__", cfg.customDomain ? cfg.domain : "")
+          .replace("__WWW__", www),
+      ),
+    });
+
+    const headers = new cloudfront.ResponseHeadersPolicy(this, "SecurityHeaders", {
+      securityHeadersBehavior: {
+        strictTransportSecurity: { accessControlMaxAge: Duration.days(365), includeSubdomains: false, override: true },
+        contentTypeOptions: { override: true },
+        frameOptions: { frameOption: cloudfront.HeadersFrameOption.DENY, override: true },
+        referrerPolicy: { referrerPolicy: cloudfront.HeadersReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN, override: true },
+      },
+    });
+
+    // DNS stays at Namecheap, so the certificate is validated by a CNAME you add
+    // there by hand; the deploy waits until it is in place.
+    const certificate = cfg.customDomain
+      ? new acm.Certificate(this, "Certificate", {
+          domainName: www,
+          subjectAlternativeNames: [cfg.domain],
+          validation: acm.CertificateValidation.fromDns(),
+        })
+      : undefined;
+
+    const distribution = new cloudfront.Distribution(this, "Site", {
+      comment: `Portfolio ${www}`,
+      defaultBehavior: {
+        origin: origins.S3BucketOrigin.withOriginAccessControl(bucket),
+        viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+        cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+        responseHeadersPolicy: headers,
+        functionAssociations: [{ function: viewerRequest, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
+        compress: true,
+      },
+      // A missing key comes back from S3 as 403 (no list permission): show the site's 404 page.
+      errorResponses: [403, 404].map((httpStatus) => ({
+        httpStatus,
+        responseHttpStatus: 404,
+        responsePagePath: "/404.html",
+        ttl: Duration.minutes(1),
+      })),
+      priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
+      httpVersion: cloudfront.HttpVersion.HTTP2_AND_3,
+      ...(certificate
+        ? { certificate, domainNames: [www, cfg.domain], minimumProtocolVersion: cloudfront.SecurityPolicyProtocol.TLS_V1_2_2021 }
+        : {}),
+    });
+    return { bucket, releases, distribution };
   }
 }

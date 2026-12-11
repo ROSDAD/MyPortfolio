@@ -7,6 +7,7 @@ const ctx = (key: string) => app.node.tryGetContext(key);
 const config: PortfolioConfig = {
   domain: ctx("domain"),
   // `cdk deploy -c customDomain=true` attaches www + apex (needs the ACM CNAME in Namecheap).
+  hosting: String(ctx("hosting")) === "true",
   customDomain: String(ctx("customDomain")) === "true",
   contactTo: ctx("contactTo"),
   contactFrom: ctx("contactFrom"),

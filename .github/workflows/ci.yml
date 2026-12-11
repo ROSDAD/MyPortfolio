@@ -48,5 +48,7 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       # --strict turns CDK warnings into failures. No AWS credentials needed to synth.
+      # Every shape the stack is deployed in: backend only, + hosting, + custom domain.
       - run: npm run synth
-      - run: npm run synth -- -c customDomain=true
+      - run: npm run synth -- -c hosting=true
+      - run: npm run synth -- -c hosting=true -c customDomain=true

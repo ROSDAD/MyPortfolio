@@ -5,6 +5,7 @@ import { PortfolioStack, type PortfolioConfig } from "../lib/portfolio-stack";
 
 const config: PortfolioConfig = {
   domain: "example.com",
+  hosting: true,
   customDomain: false,
   contactTo: "inbox@example.org",
   contactFrom: "noreply@example.com",
@@ -66,6 +67,15 @@ describe("PortfolioStack", () => {
     withDomain.hasResourceProperties("AWS::CloudFront::Distribution", {
       DistributionConfig: Match.objectLike({ Aliases: ["www.example.com", "example.com"] }),
     });
+  });
+
+  it("deploys only the contact backend while hosting is off", () => {
+    const backendOnly = template({ hosting: false });
+    backendOnly.resourceCountIs("AWS::CloudFront::Distribution", 0);
+    backendOnly.resourceCountIs("AWS::S3::Bucket", 0);
+    backendOnly.resourceCountIs("AWS::ApiGatewayV2::Api", 1);
+    backendOnly.resourceCountIs("AWS::Budgets::Budget", 1);
+    expect(() => template({ hosting: false, customDomain: true })).toThrow(/needs hosting/);
   });
 
   it("throttles the contact API and caps the budget", () => {

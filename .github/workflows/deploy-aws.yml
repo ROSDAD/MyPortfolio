@@ -75,7 +75,13 @@ jobs:
             echo "KVS_ARN=$(out ReleasesKvsArn)"
             echo "CF_DOMAIN=$(out DistributionDomain)"
           } >> "$GITHUB_ENV"
+          # hosting=false in infra/cdk.json: only the contact backend exists so far.
+          if [ -z "$(out BucketName)" ] || [ "$(out BucketName)" = "None" ]; then
+            echo "::notice::The stack has no hosting yet (hosting=false); skipping the site upload."
+            echo "SKIP=1" >> "$GITHUB_ENV"
+          fi
       - name: Upload release
+        if: env.SKIP != '1'
         run: |
           dest="s3://$BUCKET/releases/$GITHUB_SHA"
           # Hashed bundles never change: cache for a year.
@@ -87,10 +93,12 @@ jobs:
           # CloudFront's error page is fetched from the bucket root.
           aws s3 cp out/404.html "s3://$BUCKET/404.html" --cache-control "no-cache"
       - name: Point CloudFront at the new release
+        if: env.SKIP != '1'
         run: |
           etag=$(aws cloudfront-keyvaluestore describe-key-value-store --kvs-arn "$KVS_ARN" --query ETag --output text)
           aws cloudfront-keyvaluestore put-key --kvs-arn "$KVS_ARN" --key current --value "$GITHUB_SHA" --if-match "$etag" > /dev/null
       - name: Check CloudFront serves it
+        if: env.SKIP != '1'
         run: |
           for i in $(seq 1 30); do
             got=$(curl -fsS "https://$CF_DOMAIN/release.txt?check=$i" || true)
@@ -100,6 +108,7 @@ jobs:
           echo "::error::CloudFront still serves '$got', expected $GITHUB_SHA"
           exit 1
       - name: Keep the last 5 releases
+        if: env.SKIP != '1'
         run: |
           current=$GITHUB_SHA
           aws s3 ls "s3://$BUCKET/releases/" --recursive | grep '/index.html$' | sort \
