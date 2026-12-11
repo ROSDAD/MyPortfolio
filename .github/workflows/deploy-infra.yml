@@ -1,0 +1,43 @@
+# Applies infra/ changes after they merge. Runs through the CDK bootstrap roles,
+# which the OIDC deploy role is allowed to assume (infra/lib/portfolio-stack.ts).
+name: Deploy AWS infrastructure
+
+on:
+  push:
+    branches: [master]
+    paths: ["infra/**", ".github/workflows/deploy-infra.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-infra
+  cancel-in-progress: false
+
+jobs:
+  cdk:
+    if: vars.AWS_DEPLOY_ROLE_ARN != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: aws-production
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: infra/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - run: npx cdk diff
+      - run: npx cdk deploy --require-approval never

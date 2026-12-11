@@ -39,7 +39,11 @@ The site is a fully static export (`output: "export"`). The URL subpath comes fr
 
 ## Deployment
 
-- **CI** (`.github/workflows/ci.yml`) runs lint, typecheck, tests and a build on every pull request.
-- **GitHub Pages** (`.github/workflows/pages.yml`) deploys `master`. This is interim: Phase 2 moves hosting to AWS (S3 + CloudFront).
+- **CI** (`.github/workflows/ci.yml`) runs lint, typecheck, tests and a build on every pull request, and typechecks, tests and synthesizes the AWS stack in `infra/`.
+- **AWS** (`.github/workflows/deploy-aws.yml`) deploys `master` to S3 + CloudFront. GitHub signs in with OIDC, so no AWS keys are stored. `rollback.yml` switches back to an earlier release in seconds, and `deploy-infra.yml` applies `infra/` changes.
+- **GitHub Pages** (`.github/workflows/pages.yml`) still serves www.roshandadlani.com until DNS is switched to CloudFront.
+- **Contact form**: browser → API Gateway → Lambda → SES, with a Cloudflare Turnstile check. Set `NEXT_PUBLIC_CONTACT_API_URL` to the stack's `ContactApiUrl` output; locally, Turnstile uses Cloudflare's test key.
+
+Setup, DNS steps, rollback and teardown are in [docs/phase-2/RUNBOOK.md](docs/phase-2/RUNBOOK.md).
 
 The rebuild plan and its phases are tracked in `docs/`.
