@@ -82,3 +82,14 @@ describe("helpers", () => {
     expect(projectMatchesTag(deppy, "kubernetes")).toBe(false);
   });
 });
+
+describe("site description", () => {
+  it("describes the current job as current, not 'formerly'", async () => {
+    const { siteDescription } = await import("@/lib/site");
+    const current = experience.find((e) => e.end === null);
+    if (current) {
+      expect(siteDescription).toContain(`${current.title} at ${current.company}`);
+      expect(siteDescription).not.toContain(`formerly ${current.title}`);
+    }
+  });
+});

@@ -1,10 +1,19 @@
 [
   {
+    "id": "aws-ccp",
+    "name": "AWS Certified Cloud Practitioner",
+    "code": "CLF-C02",
+    "issuer": "Amazon Web Services",
+    "issued": "2024-09",
+    "image": null,
+    "verifyUrl": "https://www.credly.com/badges/90e157e0-36c7-4782-99c9-e505b0131af4/public_url"
+  },
+  {
     "id": "az-900",
     "name": "Microsoft Certified: Azure Fundamentals",
     "code": "AZ-900",
     "issuer": "Microsoft",
-    "issued": null,
+    "issued": "2023-06",
     "image": "/certifications/az900.webp",
     "verifyUrl": "https://www.credly.com/badges/129ab566-be35-42c9-bad8-30c95e55e955/public_url"
   },
@@ -13,7 +22,7 @@
     "name": "Microsoft Certified: Azure Data Fundamentals",
     "code": "DP-900",
     "issuer": "Microsoft",
-    "issued": null,
+    "issued": "2023-06",
     "image": "/certifications/dp900.webp",
     "verifyUrl": "https://www.credly.com/badges/c3f1f726-f007-4661-89b3-ac9365863952/public_url"
   }
