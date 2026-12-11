@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Providers } from "./providers";
 import { siteDescription, siteTitle, siteUrl } from "@/lib/site";
 import { profile } from "@/lib/content";
+import { roleBootScript } from "@/lib/roles";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -29,7 +30,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    // suppressHydrationWarning: roleBootScript sets data-* attributes on <html> before React hydrates.
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: roleBootScript }} />
+      </head>
       <body>
         <Providers>{children}</Providers>
       </body>

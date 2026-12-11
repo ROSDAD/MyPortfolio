@@ -32,3 +32,43 @@ body {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---- Visitor roles (Phase 3) ----------------------------------------------
+   <html data-role> and <html data-first-visit> are set before first paint by
+   roleBootScript (src/lib/roles.ts), so none of this flashes on load. */
+
+/* Explorer (and no role yet): the original welcome wallpaper. */
+.desktop-wallpaper {
+  background-image: linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.1)), var(--wallpaper-explorer);
+  background-size: cover;
+  background-position: center;
+}
+
+/* Recruiter: a calmer, formal wallpaper (navy with a ribbon of fine lines, ~39 KB SVG).
+   The navy colour shows while the SVG loads. */
+html[data-role="recruiter"] .desktop-wallpaper {
+  background-color: #0c1830;
+  background-image: var(--wallpaper-recruiter);
+}
+
+/* Role-specific blocks: both are in the HTML, CSS shows the matching one. */
+html:not([data-role="recruiter"]) [data-for-role="recruiter"],
+html[data-role="recruiter"] [data-for-role="explorer"] {
+  display: none !important;
+}
+
+/* First-visit boot screen. */
+.boot-screen {
+  display: none;
+}
+html[data-first-visit] .boot-screen {
+  display: flex;
+}
+.boot-dots > span {
+  animation: bootDot 1s ease-in-out infinite;
+  opacity: 0.25;
+}
+@keyframes bootDot {
+  0%, 100% { opacity: 0.25; transform: translateY(0); }
+  40% { opacity: 1; transform: translateY(-4px); }
+}
