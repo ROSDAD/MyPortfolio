@@ -15,10 +15,10 @@ export const roleCopy: Record<Role, { label: string; pitch: string }> = {
   explorer: { label: "Explorer", pitch: "The full story, at your own pace." },
 };
 
-/** Roshan Copilot's opening line and suggested questions for each view. */
+/** Roshan's Assistant's opening line and suggested questions for each view. */
 export const copilotIntro: Record<Role, { greeting: string; prompts: readonly string[] }> = {
   recruiter: {
-    greeting: "Hi, I'm Roshan Copilot. Ask me about his experience, skills or fit for your role, and I'll open the right windows as we go.",
+    greeting: "Hi, I'm Roshan's Assistant. Ask me about his experience, skills or fit for your role, and I'll open the right windows as we go.",
     prompts: [
       "Give me a 30-second summary",
       "Is he authorized to work in the US?",
@@ -27,7 +27,7 @@ export const copilotIntro: Record<Role, { greeting: string; prompts: readonly st
     ],
   },
   explorer: {
-    greeting: "Hi, I'm Roshan Copilot. Ask me anything about Roshan's work and projects, and I'll show you around the desktop.",
+    greeting: "Hi, I'm Roshan's Assistant. Ask me anything about Roshan's work and projects, and I'll show you around the desktop.",
     prompts: [
       "What's his strongest project?",
       "Show me his machine learning work",
@@ -38,7 +38,7 @@ export const copilotIntro: Record<Role, { greeting: string; prompts: readonly st
 };
 
 /** Shown once per visit to recruiters, next to the Copilot button. */
-export const copilotNudge = "Short on time? Ask Roshan Copilot.";
+export const copilotNudge = "Short on time? Ask Roshan's Assistant.";
 
 export const lockScreenNote =
   "I built two versions of this desktop: one for recruiters in a hurry, and one for everyone else. Pick yours, you can switch anytime.";

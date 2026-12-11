@@ -1,4 +1,4 @@
-// The allowlist of things anything outside the desktop (Roshan Copilot from
+// The allowlist of things anything outside the desktop (Roshan's Assistant from
 // Phase 4) may ask the desktop to do. Input is untrusted: every action is
 // validated against the content before it turns into window commands, and
 // nothing here can run code or open an arbitrary URL.

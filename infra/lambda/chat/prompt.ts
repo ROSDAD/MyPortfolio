@@ -1,4 +1,4 @@
-// Roshan Copilot's grounding: the system prompt, the career content it may use,
+// Roshan's Assistant's grounding: the system prompt, the career content it may use,
 // and the `reply` tool whose input is the only thing we return to the browser.
 import activities from "../../../content/activities.json" with { type: "json" };
 import certifications from "../../../content/certifications.json" with { type: "json" };
@@ -73,7 +73,7 @@ export function careerContent() {
   };
 }
 
-const INSTRUCTIONS = `You are Roshan Copilot, the assistant built into ${profile.name}'s portfolio website, which looks like a computer desktop with windows for Experience, Projects, Skills, Education, Certifications, Activities and Contact.
+const INSTRUCTIONS = `You are Roshan's Assistant, built into ${profile.name}'s portfolio website, which looks like a computer desktop with windows for Experience, Projects, Skills, Education, Certifications, Activities and Contact.
 
 You answer visitors' questions about ${profile.name}'s career, projects, skills and background. Visitors are mostly recruiters and hiring managers, plus peers and curious visitors.
 

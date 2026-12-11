@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="stem" x1="14" y1="54" x2="40" y2="8" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0f6cbd"/>
+      <stop offset="0.55" stop-color="#2899f5"/>
+      <stop offset="1" stop-color="#3ccbf4"/>
+    </linearGradient>
+    <linearGradient id="leg" x1="26" y1="30" x2="52" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#8661c5"/>
+      <stop offset="0.55" stop-color="#e3008c"/>
+      <stop offset="1" stop-color="#ffaa44"/>
+    </linearGradient>
+    <linearGradient id="spark" x1="44" y1="4" x2="58" y2="20" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffd23f"/>
+      <stop offset="1" stop-color="#ff8c42"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-color="#0b1a33" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <g filter="url(#soft)" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- leg first, so the bowl ribbon folds over it -->
+    <path d="M29 35 L45 53" stroke="url(#leg)" stroke-width="11"/>
+    <!-- stem and bowl of the R as one ribbon -->
+    <path d="M19 53 V17 a6 6 0 0 1 6 -6 H31 a12 12 0 0 1 0 24 H24" stroke="url(#stem)" stroke-width="11"/>
+  </g>
+  <!-- light sheen along the ribbon, like Fluent icons -->
+  <path d="M16.5 48 V18" stroke="#fff" stroke-opacity="0.35" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+  <!-- the assistant's sparkle -->
+  <path d="M51 4c.8 4.6 2.4 6.2 7 7-4.6.8-6.2 2.4-7 7-.8-4.6-2.4-6.2-7-7 4.6-.8 6.2-2.4 7-7z" fill="url(#spark)" filter="url(#soft)"/>
+</svg>

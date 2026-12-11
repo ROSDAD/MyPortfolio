@@ -30,7 +30,7 @@ export function formatDigest(day: string, rows: LoggedExchange[]): { subject: st
   const sessions = new Set(rows.map((r) => r.session));
   const usd = rows.reduce((sum, r) => sum + r.microUsd, 0) / 1_000_000;
   const lines = [
-    `Roshan Copilot, ${day} (UTC)`,
+    `Roshan's Assistant, ${day} (UTC)`,
     `${rows.length} question${rows.length === 1 ? "" : "s"} from ${sessions.size} visitor session${sessions.size === 1 ? "" : "s"}. Estimated model cost: $${usd.toFixed(4)}.`,
     "",
   ];
@@ -56,7 +56,7 @@ export function formatDigest(day: string, rows: LoggedExchange[]): { subject: st
     lines.push("");
   }
   lines.push("Logs are deleted automatically after 90 days.");
-  return { subject: `Copilot digest ${day}: ${rows.length} question${rows.length === 1 ? "" : "s"}`, text: lines.join("\n") };
+  return { subject: `Assistant digest ${day}: ${rows.length} question${rows.length === 1 ? "" : "s"}`, text: lines.join("\n") };
 }
 
 export async function handler(): Promise<{ day: string; sent: number }> {
@@ -95,7 +95,7 @@ export async function handler(): Promise<{ day: string; sent: number }> {
   const { subject, text } = formatDigest(day, rows);
   await ses.send(
     new SendEmailCommand({
-      FromEmailAddress: `Roshan Copilot <${env.from}>`,
+      FromEmailAddress: `Roshan's Assistant <${env.from}>`,
       Destination: { ToAddresses: [env.to] },
       Content: { Simple: { Subject: { Data: subject, Charset: "UTF-8" }, Body: { Text: { Data: text, Charset: "UTF-8" } } } },
     }),

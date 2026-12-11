@@ -1,4 +1,4 @@
-// Runs tests/copilot-eval.json against the deployed Roshan Copilot API and
+// Runs tests/copilot-eval.json against the deployed Roshan's Assistant API and
 // prints each answer with its checks.
 //   node scripts/copilot-eval.mjs https://<api-id>.execute-api.us-east-1.amazonaws.com/chat
 // Each question uses its own session, so the 20-per-session limit never trips,

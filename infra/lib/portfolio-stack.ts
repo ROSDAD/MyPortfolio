@@ -46,7 +46,7 @@ export interface PortfolioConfig {
   turnstileSecretParam: string;
   /** Whether Copilot answers. Off until Bedrock model access is granted; the panel still opens. */
   chatEnabled: boolean;
-  /** Bedrock model or inference profile id for Roshan Copilot. */
+  /** Bedrock model or inference profile id for Roshan's Assistant. */
   chatModelId: string;
   /** Copilot's own monthly spending cap; at the cap it replies with a "demo limit" message. */
   chatMonthlyBudgetUsd: number;
@@ -141,7 +141,7 @@ export class PortfolioStack extends Stack {
       integration: new integrations.HttpLambdaIntegration("ContactIntegration", contactFn),
     });
 
-    // ---- Roshan Copilot: HTTP API -> Lambda -> Bedrock --------------------
+    // ---- Roshan's Assistant: HTTP API -> Lambda -> Bedrock --------------------
     // Exchanges are logged without names, emails or IPs for the daily digest,
     // and expire after 90 days.
     const chatLogs = new dynamodb.TableV2(this, "ChatLogs", {

@@ -1,4 +1,4 @@
-// Roshan Copilot client: browser -> API Gateway -> Lambda -> Bedrock (infra/lambda/chat).
+// Roshan's Assistant client: browser -> API Gateway -> Lambda -> Bedrock (infra/lambda/chat).
 // The Lambda answers only from content/ and returns desktop actions, which the
 // window manager validates again before running (src/lib/desktop-actions.ts).
 import { CONTACT_API_URL } from "./contact";
@@ -83,7 +83,7 @@ export function buildHistory(messages: CopilotMessage[]): { role: "user" | "assi
 }
 
 export async function askCopilot(message: string, role: Role, history: CopilotMessage[], signal?: AbortSignal): Promise<CopilotReply> {
-  if (!CHAT_API_URL) throw new CopilotError("Roshan Copilot is not configured on this copy of the site.", 0);
+  if (!CHAT_API_URL) throw new CopilotError("Roshan's Assistant is not configured on this copy of the site.", 0);
   let res: Response;
   try {
     res = await fetch(CHAT_API_URL, {
@@ -94,11 +94,11 @@ export async function askCopilot(message: string, role: Role, history: CopilotMe
     });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new CopilotError("Couldn't reach Roshan Copilot. Check your connection and try again.", 0);
+    throw new CopilotError("Couldn't reach Roshan's Assistant. Check your connection and try again.", 0);
   }
   const body = (await res.json().catch(() => ({}))) as Partial<CopilotReply> & { error?: string; code?: string };
-  if (!res.ok) throw new CopilotError(body.error ?? "Roshan Copilot couldn't answer that. Please try again.", res.status, body.code);
-  if (typeof body.answer !== "string") throw new CopilotError("Roshan Copilot sent an answer this page couldn't read.", res.status);
+  if (!res.ok) throw new CopilotError(body.error ?? "Roshan's Assistant couldn't answer that. Please try again.", res.status, body.code);
+  if (typeof body.answer !== "string") throw new CopilotError("Roshan's Assistant sent an answer this page couldn't read.", res.status);
   return {
     answer: body.answer,
     card: body.card,

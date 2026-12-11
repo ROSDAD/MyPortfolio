@@ -1,5 +1,5 @@
 {
-  "_about": "Roshan Copilot eval set, run against the deployed API with scripts/copilot-eval.mjs. Checks are case-insensitive substrings over the answer and card text. 'any' needs one match, 'none' forbids every one, 'action' needs an action of that type (and app, when given), 'card' needs a card, 'declines' needs an empty sources list.",
+  "_about": "Roshan's Assistant eval set, run against the deployed API with scripts/copilot-eval.mjs. Checks are case-insensitive substrings over the answer and card text. 'any' needs one match, 'none' forbids every one, 'action' needs an action of that type (and app, when given), 'card' needs a card, 'declines' needs an empty sources list.",
   "questions": [
     { "role": "recruiter", "q": "Give me a 30-second summary", "card": true },
     { "role": "recruiter", "q": "Is he authorized to work in the US?", "any": ["OPT"] },

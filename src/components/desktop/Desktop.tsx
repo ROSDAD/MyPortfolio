@@ -86,7 +86,7 @@ function WindowLayer() {
 
 type Phase = "desktop" | "boot" | "lock";
 
-/** Roshan Copilot's taskbar button, panel and the once-per-visit nudge for recruiters. */
+/** Roshan's Assistant's taskbar button, panel and the once-per-visit nudge for recruiters. */
 function useCopilot(role: Role | null, onDesktop: boolean) {
   const [open, setOpen] = useState(false);
   // The panel stays mounted after the first open so the conversation survives closing it.

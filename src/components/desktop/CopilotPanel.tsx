@@ -158,7 +158,7 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
   return (
     <Box
       role="dialog"
-      aria-label="Roshan Copilot"
+      aria-label="Roshan's Assistant"
       aria-hidden={!open}
       inert={!open}
       sx={{
@@ -186,14 +186,14 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
       }}
     >
       <Stack direction="row" sx={{ alignItems: "center", gap: 1.25, px: 2, py: 1.25, borderBottom: `1px solid ${tokens.border}` }}>
-        <img src={asset("/icons/system/copilot.svg")} alt="" width={28} height={28} />
+        <img src={asset("/icons/system/assistant.svg")} alt="" width={28} height={28} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" sx={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2 }}>
-            Roshan Copilot
+            Roshan&apos;s Assistant
           </Typography>
           <Typography sx={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>Answers from Roshan&apos;s portfolio</Typography>
         </Box>
-        <IconButton aria-label="Close Roshan Copilot" onClick={onClose} size="small" sx={{ color: "#fff" }}>
+        <IconButton aria-label="Close Roshan's Assistant" onClick={onClose} size="small" sx={{ color: "#fff" }}>
           <CloseIcon fontSize="small" />
         </IconButton>
       </Stack>
@@ -236,7 +236,7 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={closedCode === "offline" ? "Copilot isn't switched on yet" : closedCode ? "No more questions for now" : "Ask about Roshan…"}
+            placeholder={closedCode === "offline" ? "The assistant isn't switched on yet" : closedCode ? "No more questions for now" : "Ask about Roshan…"}
             disabled={Boolean(closedCode)}
             multiline
             maxRows={4}

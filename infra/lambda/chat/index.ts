@@ -1,4 +1,4 @@
-// POST /chat: Roshan Copilot. Validate, check the monthly budget and per-visitor
+// POST /chat: Roshan's Assistant. Validate, check the monthly budget and per-visitor
 // limits, ask Bedrock (grounded in content/ only), validate its structured reply,
 // then log the exchange for the daily digest. No names, emails or IPs are stored.
 import { BedrockRuntimeClient, ConverseCommand, type Message } from "@aws-sdk/client-bedrock-runtime";
@@ -27,10 +27,10 @@ const ddb = new DynamoDBClient({});
 const bedrock = new BedrockRuntimeClient({ maxAttempts: 3, retryMode: "adaptive" });
 
 const BUDGET_MESSAGE =
-  "Roshan Copilot has reached its demo limit for this month. You can still browse every window, or reach Roshan through the Contact window or LinkedIn.";
+  "Roshan's Assistant has reached its demo limit for this month. You can still browse every window, or reach Roshan through the Contact window or LinkedIn.";
 
 export const OFFLINE_MESSAGE =
-  "Roshan Copilot isn't switched on yet. Until it is, every window is open to browse, and the Contact window reaches Roshan directly.";
+  "Roshan's Assistant isn't switched on yet. Until it is, every window is open to browse, and the Contact window reaches Roshan directly.";
 
 const budgetKey = () => `chat#budget#${monthKey()}`;
 
@@ -128,7 +128,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     reply = cleanReply(toolUse?.input);
   } catch (e) {
     console.error("bedrock_error", (e as Error).name, (e as Error).message);
-    return json(503, { error: "Roshan Copilot is unavailable right now. Please try again in a moment." });
+    return json(503, { error: "Roshan's Assistant is unavailable right now. Please try again in a moment." });
   }
   if (microUsd) await addSpend(microUsd);
 

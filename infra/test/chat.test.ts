@@ -123,7 +123,7 @@ describe("formatDigest", () => {
       microUsd: 1500,
     });
     const { subject, text } = formatDigest("2026-12-12", [row("aaaa1111", "10:00", "Q1"), row("aaaa1111", "10:01", "Q2"), row("bbbb2222", "11:00", "Q3")]);
-    expect(subject).toBe("Copilot digest 2026-12-12: 3 questions");
+    expect(subject).toBe("Assistant digest 2026-12-12: 3 questions");
     expect(text).toContain("3 questions from 2 visitor sessions");
     expect(text).toContain("=== Session aaaa1111 (recruiter view) ===");
     expect(text).toContain("[10:01] Q: Q2");
