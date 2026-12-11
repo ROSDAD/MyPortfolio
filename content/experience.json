@@ -1,5 +1,26 @@
 [
   {
+    "id": "fidelity-2024",
+    "company": "Fidelity Investments",
+    "location": "Westlake, TX",
+    "title": "Full Stack Engineer",
+    "start": "2024-10",
+    "end": null,
+    "highlights": [
+      "Contributed to the development of Fidelity's Portfolio Construction platform with cross-functional teams, using Java 17, Spring Boot, AngularJS, SQL, Kafka and SonarQube to deliver a robust, real-time solution that helps Asset Management professionals make data-driven decisions on buying and selling client stocks.",
+      "Enhanced platform performance and user experience by designing new APIs and implementing strategic optimizations, streamlining data processing and real-time analytics to maximize operational efficiency and client investment returns."
+    ],
+    "stack": [
+      "Java",
+      "Spring Boot",
+      "REST API",
+      "AngularJS",
+      "SQL",
+      "Kafka",
+      "SonarQube"
+    ]
+  },
+  {
     "id": "fidelity-2023",
     "company": "Fidelity Investments",
     "location": "Boston, MA",
@@ -7,11 +28,16 @@
     "start": "2023-07",
     "end": "2023-12",
     "highlights": [
-      "Collaborated with a squad of 15, spearheading the development and maintenance of an End-to-End Document Extraction Tool.",
-      "Showcased expertise in Java 13, Spring Boot for REST APIs, AngularJS for UI, and SonarQube for code efficiency enhancements.",
-      "Instrumentally elevated tool efficiency, system performance, and overall reliability to foster operational excellence."
+      "Collaborated with two teams to enhance the Document Extraction Tool and the Death Processing Portal by developing new APIs and features using Java 13, Spring Boot, AngularJS, PostgreSQL and SonarQube, significantly boosting efficiency and performance and elevating user experience through strategic optimizations and feature enhancements."
     ],
-    "stack": ["Java", "Spring Boot", "REST API", "AngularJS", "SonarQube"]
+    "stack": [
+      "Java",
+      "Spring Boot",
+      "REST API",
+      "AngularJS",
+      "PostgreSQL",
+      "SonarQube"
+    ]
   },
   {
     "id": "weddingz-2020",
@@ -26,6 +52,13 @@
       "Raised and patented a company worth $6,100 (₹500,000).",
       "Hired a team of 3 and developed the website and received a collaborative industry experience in MVC Framework, Project Management and Business Analysis."
     ],
-    "stack": ["MVC"]
+    "stack": [
+      "MVC",
+      "PHP",
+      "MySQL",
+      "JavaScript",
+      "HTML",
+      "CSS"
+    ]
   }
 ]
