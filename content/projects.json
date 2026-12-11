@@ -34,7 +34,7 @@
     "id": "pharmacutiecal",
     "title": "PharmaCutieCal",
     "context": "Winner, TFC Civic Tech Hackathon",
-    "image": null,
+    "image": "/projects/pharmacutiecal.webp",
     "stack": ["React.js", "JavaScript", "Flask", "Python", "MongoDB"],
     "problem": null,
     "built": "A healthcare platform that gives personalized medication insights drawn from 61,102 drug–side effect associations.",
