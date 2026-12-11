@@ -26,7 +26,29 @@ function SkillChip({ skill, highlight, onOpen }: { skill: Skill; highlight?: str
       aria-current={active ? "true" : undefined}
       aria-haspopup="dialog"
       aria-label={`${skill.name}: ${count === 0 ? "no evidence yet" : `proven by ${count} item${count === 1 ? "" : "s"}`}`}
-      label={skill.name}
+      label={
+        <>
+          {skill.name}
+          <Box
+            component="span"
+            aria-hidden="true"
+            sx={{
+              ml: 0.75,
+              px: 0.75,
+              minWidth: 20,
+              display: "inline-block",
+              textAlign: "center",
+              borderRadius: 999,
+              fontSize: 12,
+              fontWeight: 700,
+              lineHeight: "18px",
+              ...(count > 0 ? { bgcolor: tokens.accent, color: "#000" } : { bgcolor: "rgba(255,255,255,0.12)", color: "rgba(255,255,255,0.55)" }),
+            }}
+          >
+            {count}
+          </Box>
+        </>
+      }
       onClick={(e) => onOpen(e.currentTarget, skill)}
       avatar={
         <Avatar
@@ -121,7 +143,7 @@ export function SkillsSection({ highlight }: { highlight?: string }) {
   const [open, setOpen] = useState<{ el: HTMLElement; skill: Skill } | null>(null);
   return (
     <>
-      <Typography sx={{ mb: 2, fontSize: 14, color: "rgba(255,255,255,0.75)" }}>Click a skill to see the projects, jobs and certifications behind it.</Typography>
+      <Typography sx={{ mb: 2, fontSize: 14, color: "rgba(255,255,255,0.75)" }}>The number on each skill counts the projects, jobs and certifications that prove it. Click a skill to see them.</Typography>
       <Box
         sx={{
           display: "grid",
