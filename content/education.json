@@ -6,7 +6,7 @@
     "degree": "Master of Science in Information Systems",
     "start": "2022-09",
     "end": "2024-05",
-    "gpa": { "value": 3.76, "scale": 4.0 },
+    "gpa": { "value": 3.8, "scale": 4.0 },
     "coursework": [
       "Data Science",
       "Program Structures and Algorithms",
