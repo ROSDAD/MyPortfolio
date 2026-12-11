@@ -48,7 +48,7 @@
   {
     "id": "quickshare-socketshare",
     "title": "QuickShare & SocketShare",
-    "image": null,
+    "image": "/projects/quickshare.webp",
     "stack": ["Go", "JavaScript", "WebSocket", "WebRTC", "Distributed File Sharing"],
     "problem": null,
     "built": "Two real-time file-sharing apps. SocketShare sends files over WebSocket through a Go relay server for reliable, ordered delivery; QuickShare uses WebRTC to share files peer to peer, without relying on a relay server.",

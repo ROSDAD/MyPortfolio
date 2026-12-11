@@ -30,11 +30,11 @@ function ProjectCard({ project, highlight }: { project: Project; highlight?: str
           loading="lazy"
           width={720}
           height={405}
-          sx={{ aspectRatio: "16 / 9", objectFit: "cover" }}
+          sx={{ width: "100%", height: "auto", aspectRatio: "16 / 9", objectFit: "cover" }}
         />
       )}
       <CardContent sx={{ flex: 1 }}>
-        <Typography component="h3" variant="h6" sx={{ color: tokens.accent, lineHeight: 1.3, mb: 1 }}>
+        <Typography component="h3" sx={{ color: tokens.accent, fontSize: 17, fontWeight: 600, lineHeight: 1.3, mb: 0.75 }}>
           {project.title}
         </Typography>
         {project.context && (
@@ -42,11 +42,11 @@ function ProjectCard({ project, highlight }: { project: Project; highlight?: str
             {project.context}
           </Typography>
         )}
-        <Typography variant="body2" sx={{ fontStyle: "italic", lineHeight: 1.6 }}>
+        <Typography variant="body2" sx={{ fontStyle: "italic", fontSize: 13, lineHeight: 1.5 }}>
           {project.stack.join(", ")}
         </Typography>
       </CardContent>
-      <Stack direction="row" sx={{ flexWrap: "wrap", gap: 2, px: 2, py: 1.5, bgcolor: "rgba(255,255,255,0.08)" }}>
+      <Stack direction="row" sx={{ flexWrap: "wrap", columnGap: 1.5, rowGap: 0.5, px: 2, py: 1, fontSize: 14, bgcolor: "rgba(255,255,255,0.08)" }}>
         {project.links.map((l) => (
           <Link key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" color="inherit" sx={{ fontWeight: 600 }}>
             {l.label}
@@ -83,8 +83,9 @@ export function ProjectsSection({
         <Box
           sx={{
             display: "grid",
-            gap: 3,
-            gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(3, 1fr)", xl: "repeat(4, 1fr)" },
+            gap: 2,
+            // Sized from the space the grid has (a window is narrower than the screen), not the viewport.
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 230px), 1fr))",
           }}
         >
           {shown.map((p) => (
