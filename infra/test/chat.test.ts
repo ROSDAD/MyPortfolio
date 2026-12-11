@@ -1,0 +1,142 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+import { costMicroUsd } from "../lambda/chat/budget";
+import { formatDigest } from "../lambda/chat/digest";
+import { APP_IDS, careerContent, cleanReply, systemBlocks } from "../lambda/chat/prompt";
+import { CHAT_LIMITS, validateChat } from "../lambda/chat/validate";
+
+const session = "0f8c2d3e-4a5b-4c6d-8e9f-0a1b2c3d4e5f";
+
+describe("validateChat", () => {
+  it("accepts a question and defaults to the explorer view", () => {
+    const r = validateChat({ message: "  What does he do?  ", sessionId: session });
+    expect(r).toEqual({ ok: true, value: { message: "What does he do?", sessionId: session, role: "explorer", history: [] } });
+  });
+
+  it("rejects empty, oversized and session-less requests", () => {
+    expect(validateChat({ message: " ", sessionId: session }).ok).toBe(false);
+    expect(validateChat({ message: "x".repeat(CHAT_LIMITS.message + 1), sessionId: session }).ok).toBe(false);
+    expect(validateChat({ message: "hi", sessionId: "bad id!" }).ok).toBe(false);
+    expect(validateChat("hi").ok).toBe(false);
+  });
+
+  it("keeps only the last turns and makes them a clean user/assistant sequence", () => {
+    const history = Array.from({ length: 10 }, (_, i) => ({ role: i % 2 ? "assistant" : "user", text: `t${i}` }));
+    const r = validateChat({ message: "next", sessionId: session, role: "recruiter", history });
+    expect(r.ok && r.value.history.map((t) => t.text)).toEqual(["t4", "t5", "t6", "t7", "t8", "t9"]);
+    expect(r.ok && r.value.role).toBe("recruiter");
+    // A leading assistant turn is dropped, and a dangling user turn is removed.
+    const r2 = validateChat({ message: "q", sessionId: session, history: [{ role: "assistant", text: "a" }, { role: "user", text: "u" }] });
+    expect(r2.ok && r2.value.history).toEqual([]);
+  });
+
+  it("rejects malformed history", () => {
+    expect(validateChat({ message: "q", sessionId: session, history: [{ role: "system", text: "x" }] }).ok).toBe(false);
+    expect(validateChat({ message: "q", sessionId: session, history: "nope" }).ok).toBe(false);
+  });
+});
+
+describe("cleanReply", () => {
+  it("keeps valid fields and maps a filtered projects window to the desktop action shape", () => {
+    const r = cleanReply({
+      answer: " Here are his AWS projects. ",
+      sources: ["Projects", "Projects", "Made up"],
+      actions: [{ type: "open_app", app: "projects", tag: "AWS" }, { type: "open_resume" }],
+    });
+    expect(r).toEqual({
+      answer: "Here are his AWS projects.",
+      sources: ["Projects"],
+      actions: [{ type: "open_app", app: "projects", filter: { tag: "AWS" } }, { type: "open_resume" }],
+    });
+  });
+
+  it("drops actions and evidence that point at things not in the content", () => {
+    const r = cleanReply({
+      answer: "Summary",
+      sources: [],
+      actions: [
+        { type: "open_app", app: "terminal" },
+        { type: "open_evidence", kind: "project", id: "not-a-project" },
+        { type: "open_evidence", kind: "project", id: "portfolio-site" }, // exists but not listed on the site
+        { type: "highlight_skill", skill: "not-a-skill" },
+        { type: "run_code", code: "alert(1)" },
+      ],
+      card: { title: "Why Roshan", points: [{ text: "Builds things", evidence: { kind: "experience", id: "nope" } }] },
+    });
+    expect(r?.actions).toEqual([]);
+    expect(r?.card).toEqual({ title: "Why Roshan", points: [{ text: "Builds things" }] });
+  });
+
+  it("caps actions at three and rejects replies with no answer", () => {
+    const actions = Array.from({ length: 5 }, () => ({ type: "open_resume" }));
+    expect(cleanReply({ answer: "ok", sources: [], actions })?.actions).toHaveLength(3);
+    expect(cleanReply({ answer: "", sources: [], actions: [] })).toBeNull();
+    expect(cleanReply("text")).toBeNull();
+  });
+});
+
+describe("prompt", () => {
+  it("lists the same windows as the site", () => {
+    const apps = readFileSync(join(import.meta.dirname, "..", "..", "src", "lib", "apps.ts"), "utf8");
+    const site = apps.match(/WINDOW_APP_IDS = \[([^\]]*)\]/)?.[1]?.match(/"([a-z]+)"/g)?.map((s) => s.slice(1, -1));
+    expect(site).toEqual([...APP_IDS]);
+  });
+
+  it("puts the cache point after the instructions and content, with the view note after it", () => {
+    const blocks = systemBlocks("recruiter");
+    expect(blocks.findIndex((b) => "cachePoint" in b && b.cachePoint)).toBe(2);
+    expect(JSON.stringify(blocks.slice(0, 2))).toBe(JSON.stringify(systemBlocks("explorer").slice(0, 2)));
+  });
+
+  it("leaves out unlisted projects, image paths and editor notes", () => {
+    const text = JSON.stringify(careerContent());
+    expect(text).not.toContain("portfolio-site");
+    expect(text).not.toContain(".webp");
+    expect(text).not.toContain("$note");
+    // Big enough for Bedrock prompt caching (~4k tokens), small enough to send whole.
+    expect(text.length / 4).toBeGreaterThan(4096);
+    expect(text.length / 4).toBeLessThan(30_000);
+  });
+});
+
+describe("costMicroUsd", () => {
+  it("prices input, output and cache tokens", () => {
+    const p = { input: 1, output: 5 };
+    expect(costMicroUsd({ inputTokens: 1000, outputTokens: 100 }, p)).toBe(1500);
+    expect(costMicroUsd({ cacheWriteInputTokens: 8000 }, p)).toBe(10_000);
+    expect(costMicroUsd({ cacheReadInputTokens: 8000 }, p)).toBe(800);
+    expect(costMicroUsd({}, p)).toBe(0);
+  });
+});
+
+describe("formatDigest", () => {
+  it("groups by session and reports totals", () => {
+    const row = (session: string, at: string, question: string) => ({
+      at: `2026-12-12T${at}:00.000Z#abcd`,
+      session,
+      role: "recruiter",
+      question,
+      answer: "An answer.",
+      sources: "Experience",
+      actions: "open_app",
+      microUsd: 1500,
+    });
+    const { subject, text } = formatDigest("2026-12-12", [row("aaaa1111", "10:00", "Q1"), row("aaaa1111", "10:01", "Q2"), row("bbbb2222", "11:00", "Q3")]);
+    expect(subject).toBe("Assistant digest 2026-12-12: 3 questions");
+    expect(text).toContain("3 questions from 2 visitor sessions");
+    expect(text).toContain("=== Session aaaa1111 (recruiter view) ===");
+    expect(text).toContain("[10:01] Q: Q2");
+    expect(text).toContain("$0.0045");
+  });
+});
+
+describe("handler while switched off", () => {
+  it("answers with the offline notice before counting, logging or calling Bedrock", async () => {
+    delete process.env.CHAT_ENABLED;
+    const { handler, OFFLINE_MESSAGE } = await import("../lambda/chat/index");
+    const res = (await handler({ body: "not even json" } as never)) as { statusCode: number; body: string };
+    expect(res.statusCode).toBe(503);
+    expect(JSON.parse(res.body)).toEqual({ error: OFFLINE_MESSAGE, code: "offline" });
+  });
+});

@@ -13,6 +13,10 @@
     "githubRepo": "ROSDAD/MyPortfolio",
     "githubEnvironment": "aws-production",
     "turnstileSecretParam": "/portfolio/turnstile-secret",
+    "chatEnabled": false,
+    "chatModelId": "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+    "chatMonthlyBudgetUsd": 5,
+    "chatPrices": { "inputUsdPerMTok": 1.1, "outputUsdPerMTok": 5.5 },
     "@aws-cdk/core:enableAdditionalMetadataCollection": false
   }
 }

@@ -16,11 +16,15 @@ const config: PortfolioConfig = {
   githubRepo: ctx("githubRepo"),
   githubEnvironment: ctx("githubEnvironment"),
   turnstileSecretParam: ctx("turnstileSecretParam"),
+  chatEnabled: String(ctx("chatEnabled")) === "true",
+  chatModelId: ctx("chatModelId"),
+  chatMonthlyBudgetUsd: Number(ctx("chatMonthlyBudgetUsd")),
+  chatPrices: ctx("chatPrices"),
 };
 
 const stack = new PortfolioStack(app, "Portfolio", config, {
   // us-east-1: CloudFront only accepts certificates from this region.
   env: { account: ctx("account"), region: "us-east-1" },
-  description: "roshandadlani.com: static site, contact API, budget, GitHub deploy role",
+  description: "roshandadlani.com: static site, contact API, Roshan Copilot, budget, GitHub deploy role",
 });
 Tags.of(stack).add("project", "portfolio");

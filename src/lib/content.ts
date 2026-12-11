@@ -1,5 +1,5 @@
 // Typed access to content/*.json: the single source of truth for every window,
-// the mobile layout and (from Phase 4) Roshan Copilot.
+// the mobile layout and (from Phase 4) Roshan's Assistant.
 import profileJson from "@content/profile.json";
 import educationJson from "@content/education.json";
 import experienceJson from "@content/experience.json";
