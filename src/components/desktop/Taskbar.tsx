@@ -3,6 +3,7 @@ import { Box, ButtonBase, Divider, Stack, Typography } from "@mui/material";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { taskbarLinks, windowApps } from "@/lib/apps";
+import { copilotNudge } from "@/lib/roles";
 import { asset } from "@/lib/asset";
 import { focusedWindow } from "@/lib/window-manager";
 import { tokens } from "@/theme/theme";
@@ -18,7 +19,15 @@ const buttonSx = {
   "&:hover, &.Mui-focusVisible": { bgcolor: "rgba(255,255,255,0.18)" },
 } as const;
 
-export function Taskbar({ onLock }: { onLock: () => void }) {
+interface CopilotButton {
+  open: boolean;
+  onToggle: () => void;
+  /** Show the one-time "ask Copilot" hint next to the button. */
+  nudge: boolean;
+  onDismissNudge: () => void;
+}
+
+export function Taskbar({ onLock, copilot }: { onLock: () => void; copilot?: CopilotButton }) {
   const { state, dispatch } = useWindowManager();
   const [startAnchor, setStartAnchor] = useState<HTMLElement | null>(null);
   const focusedId = focusedWindow(state)?.id;
@@ -51,6 +60,58 @@ export function Taskbar({ onLock }: { onLock: () => void }) {
         >
           <img src={asset("/icons/system/windows.webp")} alt="" width={30} height={30} />
         </ButtonBase>
+
+        {copilot && (
+          <Box sx={{ position: "relative" }}>
+            <ButtonBase
+              aria-label="Roshan Copilot"
+              aria-expanded={copilot.open}
+              onClick={copilot.onToggle}
+              sx={{ ...buttonSx, bgcolor: copilot.open ? "rgba(255,255,255,0.3)" : undefined }}
+            >
+              <img src={asset("/icons/system/cortana.webp")} alt="" width={26} height={26} />
+            </ButtonBase>
+            {copilot.nudge && !copilot.open && (
+              <Box
+                role="status"
+                sx={{
+                  position: "absolute",
+                  bottom: "calc(100% + 12px)",
+                  left: "50%",
+                  transform: "translateX(-50%)",
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 0.5,
+                  pl: 1.75,
+                  pr: 0.5,
+                  py: 0.5,
+                  whiteSpace: "nowrap",
+                  borderRadius: 2,
+                  bgcolor: tokens.windowsBlue,
+                  color: "#fff",
+                  fontSize: 14,
+                  boxShadow: "0 6px 20px rgba(0,0,0,0.35)",
+                  "&::after": {
+                    content: '""',
+                    position: "absolute",
+                    top: "100%",
+                    left: "50%",
+                    ml: "-6px",
+                    border: "6px solid transparent",
+                    borderTopColor: tokens.windowsBlue,
+                  },
+                }}
+              >
+                <ButtonBase onClick={copilot.onToggle} sx={{ fontSize: 14, fontFamily: "inherit" }}>
+                  {copilotNudge}
+                </ButtonBase>
+                <ButtonBase aria-label="Dismiss" onClick={copilot.onDismissNudge} sx={{ px: 0.75, fontSize: 16, lineHeight: 1 }}>
+                  ×
+                </ButtonBase>
+              </Box>
+            )}
+          </Box>
+        )}
 
         {state.windows.map((w) => {
           const app = windowApps[w.id];

@@ -5,7 +5,8 @@ name: Deploy AWS infrastructure
 on:
   push:
     branches: [master]
-    paths: ["infra/**", ".github/workflows/deploy-infra.yml"]
+    # content/** too: the Copilot Lambda bundles the career content.
+    paths: ["infra/**", "content/**", ".github/workflows/deploy-infra.yml"]
   workflow_dispatch:
 
 permissions:

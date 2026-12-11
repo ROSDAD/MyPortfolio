@@ -14,6 +14,9 @@ const config: PortfolioConfig = {
   githubRepo: "owner/repo",
   githubEnvironment: "aws-production",
   turnstileSecretParam: "/portfolio/turnstile-secret",
+  chatModelId: "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  chatMonthlyBudgetUsd: 5,
+  chatPrices: { inputUsdPerMTok: 1, outputUsdPerMTok: 5 },
 };
 
 function template(overrides: Partial<PortfolioConfig> = {}) {
@@ -84,6 +87,35 @@ describe("PortfolioStack", () => {
     });
     t.hasResourceProperties("AWS::Budgets::Budget", {
       Budget: Match.objectLike({ BudgetLimit: { Amount: 10, Unit: "USD" } }),
+    });
+  });
+
+  it("lets Copilot invoke only its configured model", () => {
+    const statement = Match.objectLike({
+      Action: "bedrock:InvokeModel",
+      Resource: Match.arrayWith([
+        { "Fn::Join": ["", Match.arrayWith([Match.stringLikeRegexp(":inference-profile/us\\.anthropic\\.claude-haiku-4-5-20251001-v1:0$")])] },
+        { "Fn::Join": ["", Match.arrayWith([Match.stringLikeRegexp(":bedrock:\\*::foundation-model/anthropic\\.claude-haiku-4-5-20251001-v1:0$")])] },
+      ]),
+    });
+    t.hasResourceProperties("AWS::IAM::Policy", { PolicyDocument: { Statement: Match.arrayWith([statement]) } });
+    const policies = JSON.stringify(t.findResources("AWS::IAM::Policy"));
+    expect(policies).not.toContain('"bedrock:*"');
+  });
+
+  it("routes /chat to the Copilot Lambda and emails a daily digest", () => {
+    t.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: "POST /chat" });
+    t.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: "POST /contact" });
+    t.hasResourceProperties("AWS::Lambda::Function", {
+      Environment: { Variables: Match.objectLike({ MODEL_ID: "us.anthropic.claude-haiku-4-5-20251001-v1:0", MONTHLY_BUDGET_USD: "5" }) },
+    });
+    t.hasResourceProperties("AWS::Events::Rule", { ScheduleExpression: "cron(0 13 * * ? *)" });
+    t.hasResourceProperties("AWS::DynamoDB::GlobalTable", {
+      KeySchema: [
+        { AttributeName: "day", KeyType: "HASH" },
+        { AttributeName: "at", KeyType: "RANGE" },
+      ],
+      TimeToLiveSpecification: { AttributeName: "expiresAt", Enabled: true },
     });
   });
 

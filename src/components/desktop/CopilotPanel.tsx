@@ -1,0 +1,257 @@
+"use client";
+import CloseIcon from "@mui/icons-material/Close";
+import SendIcon from "@mui/icons-material/Send";
+import { Box, Button, Chip, IconButton, InputBase, Stack, Typography } from "@mui/material";
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { asset } from "@/lib/asset";
+import { certifications, experience, projects } from "@/lib/content";
+import { askCopilot, COPILOT_LIMITS, CopilotError, type CopilotMessage, type CopilotReply, type EvidenceKind } from "@/lib/copilot";
+import { copilotIntro, type Role } from "@/lib/roles";
+import { tokens } from "@/theme/theme";
+import { useWindowManager } from "./WindowManager";
+
+const PANEL_WIDTH = 400;
+
+function evidenceLabel(kind: EvidenceKind, id: string): string {
+  if (kind === "project") return projects.find((p) => p.id === id)?.title ?? "Project";
+  if (kind === "experience") return experience.find((e) => e.id === id)?.company ?? "Experience";
+  return certifications.find((c) => c.id === id)?.name ?? "Certification";
+}
+
+const isResume = (a: unknown) => typeof a === "object" && a !== null && (a as { type?: unknown }).type === "open_resume";
+
+function Bubble({ from, children }: { from: "visitor" | "copilot" | "notice"; children: ReactNode }) {
+  const visitor = from === "visitor";
+  return (
+    <Box
+      sx={{
+        alignSelf: visitor ? "flex-end" : "stretch",
+        maxWidth: visitor ? "85%" : "100%",
+        px: 1.75,
+        py: 1.25,
+        borderRadius: 2,
+        bgcolor: visitor ? tokens.windowsBlue : from === "notice" ? "rgba(255,186,0,0.12)" : "rgba(255,255,255,0.06)",
+        border: from === "notice" ? "1px solid rgba(255,186,0,0.4)" : "none",
+        color: "#fff",
+        fontSize: 14,
+        lineHeight: 1.5,
+        whiteSpace: "pre-wrap",
+        overflowWrap: "anywhere",
+      }}
+    >
+      {children}
+    </Box>
+  );
+}
+
+function Answer({ reply, run }: { reply: CopilotReply; run: (action: unknown) => boolean }) {
+  const resume = reply.actions.find(isResume);
+  return (
+    <Bubble from="copilot">
+      <Typography component="p" sx={{ fontSize: 14, m: 0 }}>
+        {reply.answer}
+      </Typography>
+      {reply.card && (
+        <Box sx={{ mt: 1.25, p: 1.5, borderRadius: 1.5, bgcolor: "rgba(0,0,0,0.25)", border: `1px solid ${tokens.border}` }}>
+          <Typography component="p" sx={{ fontSize: 14, fontWeight: 600, mb: 0.75 }}>
+            {reply.card.title}
+          </Typography>
+          <Stack component="ul" sx={{ m: 0, pl: 2.25, gap: 0.75 }}>
+            {reply.card.points.map((p, i) => (
+              <li key={i}>
+                <Typography component="span" sx={{ fontSize: 13.5 }}>
+                  {p.text}
+                </Typography>
+                {p.evidence && (
+                  <Button
+                    size="small"
+                    onClick={() => run({ type: "open_evidence", ...p.evidence })}
+                    sx={{ ml: 0.5, py: 0, minWidth: 0, fontSize: 12.5, color: tokens.accent, verticalAlign: "baseline" }}
+                  >
+                    {evidenceLabel(p.evidence.kind, p.evidence.id)} ↗
+                  </Button>
+                )}
+              </li>
+            ))}
+          </Stack>
+        </Box>
+      )}
+      {resume !== undefined && (
+        // Opens a new tab, so it waits for a click instead of running on its own.
+        <Button size="small" variant="outlined" onClick={() => run(resume)} sx={{ mt: 1.25 }}>
+          Open résumé
+        </Button>
+      )}
+      {reply.sources.length > 0 && (
+        <Typography component="p" sx={{ mt: 1, fontSize: 12, color: "rgba(255,255,255,0.6)" }}>
+          From: {reply.sources.join(", ")}
+        </Typography>
+      )}
+    </Bubble>
+  );
+}
+
+export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Role; onClose: () => void }) {
+  const { run } = useWindowManager();
+  const [messages, setMessages] = useState<CopilotMessage[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  /** Set once a daily limit is reached: asking again won't work until tomorrow. */
+  const [closedReason, setClosedReason] = useState<string | null>(null);
+  const [remaining, setRemaining] = useState<number | undefined>();
+  const listRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const pending = useRef<AbortController | null>(null);
+  const intro = copilotIntro[role];
+
+  useEffect(() => {
+    if (open) inputRef.current?.focus();
+  }, [open]);
+
+  useEffect(() => () => pending.current?.abort(), []);
+
+  useEffect(() => {
+    const list = listRef.current;
+    if (list) list.scrollTop = list.scrollHeight;
+  }, [messages, busy]);
+
+  async function ask(text: string) {
+    const message = text.trim().slice(0, COPILOT_LIMITS.message);
+    if (!message || busy || closedReason) return;
+    const history = messages;
+    setMessages((m) => [...m, { from: "visitor", text: message }]);
+    setDraft("");
+    setBusy(true);
+    const controller = new AbortController();
+    pending.current = controller;
+    try {
+      const reply = await askCopilot(message, role, history, controller.signal);
+      setMessages((m) => [...m, { from: "copilot", reply }]);
+      setRemaining(reply.remaining);
+      // Drive the desktop. run() re-checks every action against the allowlist.
+      reply.actions.filter((a) => !isResume(a)).forEach((a) => run(a));
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return;
+      const err = e instanceof CopilotError ? e : new CopilotError("Something went wrong. Please try again.", 0);
+      setMessages((m) => [...m, { from: "notice", text: err.message }]);
+      if (err.code) setClosedReason(err.message);
+    } finally {
+      setBusy(false);
+      pending.current = null;
+    }
+  }
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    void ask(draft);
+  };
+
+  const onKeyDown = (e: KeyboardEvent<HTMLElement>) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
+      e.preventDefault();
+      void ask(draft);
+    } else if (e.key === "Escape") {
+      onClose();
+    }
+  };
+
+  return (
+    <Box
+      role="dialog"
+      aria-label="Roshan Copilot"
+      aria-hidden={!open}
+      inert={!open}
+      sx={{
+        position: "fixed",
+        right: 12,
+        bottom: tokens.taskbarHeight + 12,
+        width: PANEL_WIDTH,
+        maxWidth: "calc(100vw - 24px)",
+        height: "min(640px, calc(100vh - 96px))",
+        zIndex: 1100,
+        display: "flex",
+        flexDirection: "column",
+        bgcolor: "rgba(32,32,32,0.92)",
+        backdropFilter: "blur(16px)",
+        border: `1px solid ${tokens.border}`,
+        borderRadius: 2,
+        boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
+        color: "#fff",
+        transformOrigin: "bottom right",
+        transition: "opacity 160ms ease, transform 160ms ease",
+        opacity: open ? 1 : 0,
+        transform: open ? "none" : "translateY(16px) scale(0.98)",
+        pointerEvents: open ? "auto" : "none",
+        "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+      }}
+    >
+      <Stack direction="row" sx={{ alignItems: "center", gap: 1.25, px: 2, py: 1.25, borderBottom: `1px solid ${tokens.border}` }}>
+        <img src={asset("/icons/system/cortana.webp")} alt="" width={28} height={28} />
+        <Box sx={{ flex: 1, minWidth: 0 }}>
+          <Typography component="h2" sx={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2 }}>
+            Roshan Copilot
+          </Typography>
+          <Typography sx={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>Answers from Roshan&apos;s portfolio</Typography>
+        </Box>
+        <IconButton aria-label="Close Roshan Copilot" onClick={onClose} size="small" sx={{ color: "#fff" }}>
+          <CloseIcon fontSize="small" />
+        </IconButton>
+      </Stack>
+
+      <Stack ref={listRef} aria-live="polite" sx={{ flex: 1, overflowY: "auto", p: 2, gap: 1.25 }}>
+        <Bubble from="copilot">{intro.greeting}</Bubble>
+        {messages.length === 0 && (
+          <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }} aria-label="Suggested questions">
+            {intro.prompts.map((p) => (
+              <Chip
+                key={p}
+                label={p}
+                onClick={() => void ask(p)}
+                variant="outlined"
+                sx={{ color: "#fff", borderColor: "rgba(255,255,255,0.3)", height: "auto", py: 0.5, "& .MuiChip-label": { whiteSpace: "normal" } }}
+              />
+            ))}
+          </Stack>
+        )}
+        {messages.map((m, i) =>
+          m.from === "copilot" ? (
+            <Answer key={i} reply={m.reply} run={run} />
+          ) : (
+            <Bubble key={i} from={m.from}>
+              {m.text}
+            </Bubble>
+          ),
+        )}
+        {busy && (
+          <Typography sx={{ fontSize: 13, color: "rgba(255,255,255,0.6)" }} role="status">
+            Thinking…
+          </Typography>
+        )}
+      </Stack>
+
+      <Box component="form" onSubmit={submit} sx={{ px: 1.5, pt: 1, pb: 1.25, borderTop: `1px solid ${tokens.border}` }}>
+        <Stack direction="row" sx={{ alignItems: "flex-end", gap: 1, bgcolor: "rgba(255,255,255,0.06)", borderRadius: 1.5, pl: 1.5, pr: 0.5, py: 0.5 }}>
+          <InputBase
+            inputRef={inputRef}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={onKeyDown}
+            placeholder={closedReason ? "No more questions today" : "Ask about Roshan…"}
+            disabled={Boolean(closedReason)}
+            multiline
+            maxRows={4}
+            slotProps={{ input: { maxLength: COPILOT_LIMITS.message, "aria-label": "Your question" } }}
+            sx={{ flex: 1, color: "#fff", fontSize: 14, py: 0.75 }}
+          />
+          <IconButton type="submit" aria-label="Send" disabled={busy || !draft.trim() || Boolean(closedReason)} sx={{ color: tokens.accent }}>
+            <SendIcon fontSize="small" />
+          </IconButton>
+        </Stack>
+        <Typography sx={{ mt: 0.75, fontSize: 11, color: "rgba(255,255,255,0.55)", lineHeight: 1.4 }}>
+          AI answers can be wrong; the windows have the details. Questions are kept for 90 days, without names or IP addresses, to improve answers.
+          {remaining !== undefined && remaining <= 5 && ` ${remaining} question${remaining === 1 ? "" : "s"} left today.`}
+        </Typography>
+      </Box>
+    </Box>
+  );
+}

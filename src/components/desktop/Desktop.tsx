@@ -4,8 +4,9 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, type CSSProperties } from "react";
 import { windowApps } from "@/lib/apps";
 import { asset } from "@/lib/asset";
+import { CHAT_API_URL } from "@/lib/copilot";
 import { profile } from "@/lib/content";
-import type { Role } from "@/lib/roles";
+import { DEFAULT_ROLE, type Role } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
 import { BootScreen, LockCover } from "./BootScreen";
 import { DesktopIcons } from "./DesktopIcons";
@@ -20,6 +21,11 @@ const loadAppWindow = () => import("./AppWindow").then((m) => m.AppWindow);
 const AppWindow = dynamic(loadAppWindow, { ssr: false });
 const loadLockScreen = () => import("./LockScreen").then((m) => m.LockScreen);
 const LockScreen = dynamic(loadLockScreen, { ssr: false });
+const CopilotPanel = dynamic(() => import("./CopilotPanel").then((m) => m.CopilotPanel), { ssr: false });
+
+const NUDGE_KEY = "portfolio.copilot.nudged";
+const NUDGE_DELAY_MS = 1500;
+const NUDGE_SHOW_MS = 12000;
 
 const BOOT_MS = 1200;
 
@@ -80,6 +86,38 @@ function WindowLayer() {
 
 type Phase = "desktop" | "boot" | "lock";
 
+/** Roshan Copilot's taskbar button, panel and the once-per-visit nudge for recruiters. */
+function useCopilot(role: Role | null, onDesktop: boolean) {
+  const [open, setOpen] = useState(false);
+  // The panel stays mounted after the first open so the conversation survives closing it.
+  const [mounted, setMounted] = useState(false);
+  const [nudge, setNudge] = useState(false);
+
+  useEffect(() => {
+    if (!CHAT_API_URL || role !== "recruiter" || !onDesktop) return;
+    try {
+      if (sessionStorage.getItem(NUDGE_KEY)) return;
+      sessionStorage.setItem(NUDGE_KEY, "1");
+    } catch {
+      // Storage blocked: the nudge may show again on the next load, which is fine.
+    }
+    const show = window.setTimeout(() => setNudge(true), NUDGE_DELAY_MS);
+    const hide = window.setTimeout(() => setNudge(false), NUDGE_DELAY_MS + NUDGE_SHOW_MS);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(hide);
+    };
+  }, [role, onDesktop]);
+
+  const toggle = () => {
+    setNudge(false);
+    setMounted(true);
+    setOpen((o) => !o);
+  };
+
+  return { open, mounted, nudge, toggle, close: () => setOpen(false), dismissNudge: () => setNudge(false) };
+}
+
 export function Desktop() {
   const role = useRole();
   const [phase, setPhase] = useState<Phase>("desktop");
@@ -87,6 +125,7 @@ export function Desktop() {
   const [lockMounted, setLockMounted] = useState(false);
   // On page load the lock screen replaces a look-alike cover, so it appears without sliding in.
   const [instantLock, setInstantLock] = useState(false);
+  const copilot = useCopilot(role, phase === "desktop");
 
   // Every desktop-width visit starts locked (flagged before paint by roleBootScript).
   // The first visit plays the boot first; later visits open the lock screen with
@@ -169,7 +208,15 @@ export function Desktop() {
         <DesktopIcons />
         <WindowLayer />
       </Box>
-      <Taskbar onLock={openLock} />
+      <Taskbar
+        onLock={openLock}
+        copilot={
+          CHAT_API_URL
+            ? { open: copilot.open, onToggle: copilot.toggle, nudge: copilot.nudge, onDismissNudge: copilot.dismissNudge }
+            : undefined
+        }
+      />
+      {copilot.mounted && <CopilotPanel open={copilot.open} role={role ?? DEFAULT_ROLE} onClose={copilot.close} />}
       <LockCover />
       <BootScreen />
       {lockMounted && (

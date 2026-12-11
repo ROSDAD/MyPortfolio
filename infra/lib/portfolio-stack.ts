@@ -13,6 +13,8 @@ import {
   aws_cloudfront as cloudfront,
   aws_cloudfront_origins as origins,
   aws_dynamodb as dynamodb,
+  aws_events as events,
+  aws_events_targets as targets,
   aws_iam as iam,
   aws_lambda as lambda,
   aws_lambda_nodejs as nodejs,
@@ -42,6 +44,12 @@ export interface PortfolioConfig {
   githubEnvironment: string;
   /** SSM SecureString holding the Turnstile secret (created by hand, never in code). */
   turnstileSecretParam: string;
+  /** Bedrock model or inference profile id for Roshan Copilot. */
+  chatModelId: string;
+  /** Copilot's own monthly spending cap; at the cap it replies with a "demo limit" message. */
+  chatMonthlyBudgetUsd: number;
+  /** Model prices, used to count spend against the cap. */
+  chatPrices: { inputUsdPerMTok: number; outputUsdPerMTok: number };
 }
 
 const here = import.meta.dirname;
@@ -110,7 +118,7 @@ export class PortfolioStack extends Stack {
     );
 
     const api = new apigw.HttpApi(this, "Api", {
-      description: "Portfolio contact API",
+      description: "Portfolio contact and Copilot API",
       corsPreflight: {
         allowOrigins: siteOrigins,
         allowMethods: [apigw.CorsHttpMethod.POST],
@@ -129,6 +137,74 @@ export class PortfolioStack extends Stack {
       path: "/contact",
       methods: [apigw.HttpMethod.POST],
       integration: new integrations.HttpLambdaIntegration("ContactIntegration", contactFn),
+    });
+
+    // ---- Roshan Copilot: HTTP API -> Lambda -> Bedrock --------------------
+    // Exchanges are logged without names, emails or IPs for the daily digest,
+    // and expire after 90 days.
+    const chatLogs = new dynamodb.TableV2(this, "ChatLogs", {
+      partitionKey: { name: "day", type: dynamodb.AttributeType.STRING },
+      sortKey: { name: "at", type: dynamodb.AttributeType.STRING },
+      billing: dynamodb.Billing.onDemand(),
+      timeToLiveAttribute: "expiresAt",
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+
+    const chatFn = new nodejs.NodejsFunction(this, "ChatFn", {
+      entry: join(here, "..", "lambda", "chat", "index.ts"),
+      runtime: lambda.Runtime.NODEJS_24_X,
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 512,
+      // API Gateway gives up at 30 s; the model normally answers in a few seconds.
+      timeout: Duration.seconds(25),
+      logGroup: new logs.LogGroup(this, "ChatFnLogs", {
+        retention: logs.RetentionDays.ONE_MONTH,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+      environment: {
+        TABLE_NAME: table.tableName,
+        LOG_TABLE_NAME: chatLogs.tableName,
+        MODEL_ID: cfg.chatModelId,
+        PER_SESSION_PER_DAY: "20",
+        PER_IP_PER_DAY: "60",
+        MONTHLY_BUDGET_USD: String(cfg.chatMonthlyBudgetUsd),
+        INPUT_USD_PER_MTOK: String(cfg.chatPrices.inputUsdPerMTok),
+        OUTPUT_USD_PER_MTOK: String(cfg.chatPrices.outputUsdPerMTok),
+        LOG_RETENTION_DAYS: "90",
+      },
+      bundling: { minify: true, target: "node24", format: nodejs.OutputFormat.ESM },
+    });
+    table.grantReadWriteData(chatFn);
+    chatLogs.grantWriteData(chatFn);
+    chatFn.addToRolePolicy(
+      new iam.PolicyStatement({ actions: ["bedrock:InvokeModel"], resources: this.bedrockResources(cfg.chatModelId) }),
+    );
+    api.addRoutes({
+      path: "/chat",
+      methods: [apigw.HttpMethod.POST],
+      integration: new integrations.HttpLambdaIntegration("ChatIntegration", chatFn),
+    });
+
+    // Daily digest of yesterday's questions, emailed at 13:00 UTC (morning in Texas).
+    const digestFn = new nodejs.NodejsFunction(this, "ChatDigestFn", {
+      entry: join(here, "..", "lambda", "chat", "digest.ts"),
+      runtime: lambda.Runtime.NODEJS_24_X,
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 256,
+      timeout: Duration.seconds(60),
+      logGroup: new logs.LogGroup(this, "ChatDigestLogs", {
+        retention: logs.RetentionDays.ONE_MONTH,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+      environment: { LOG_TABLE_NAME: chatLogs.tableName, DIGEST_TO: cfg.contactTo, DIGEST_FROM: cfg.contactFrom },
+      bundling: { minify: true, target: "node24", format: nodejs.OutputFormat.ESM },
+    });
+    chatLogs.grantReadData(digestFn);
+    domainIdentity.grantSendEmail(digestFn);
+    recipientIdentity.grantSendEmail(digestFn);
+    new events.Rule(this, "ChatDigestSchedule", {
+      schedule: events.Schedule.cron({ minute: "0", hour: "13" }),
+      targets: [new targets.LambdaFunction(digestFn)],
     });
 
     // ---- Cost guard -------------------------------------------------------
@@ -204,10 +280,27 @@ export class PortfolioStack extends Stack {
       new CfnOutput(this, "ReleasesKvsArn", { value: site.releases.keyValueStoreArn });
     }
     new CfnOutput(this, "ContactApiUrl", { value: `${api.apiEndpoint}/contact` });
+    new CfnOutput(this, "ChatApiUrl", { value: `${api.apiEndpoint}/chat` });
     new CfnOutput(this, "DeployRoleArn", { value: deployRole.roleArn });
     domainIdentity.dkimRecords.forEach((r, i) =>
       new CfnOutput(this, `DkimRecord${i + 1}`, { value: `CNAME ${r.name} -> ${r.value}` }),
     );
+  }
+
+  /**
+   * IAM resources for calling a model. A cross-region inference profile (us., global., ...)
+   * needs the profile ARN plus the underlying model in every region it may route to.
+   */
+  private bedrockResources(modelId: string): string[] {
+    const geo = /^(us|eu|apac|jp|au|ca|us-gov|global)\.(.+)$/.exec(modelId);
+    if (!geo) return [`arn:${this.partition}:bedrock:${this.region}::foundation-model/${modelId}`];
+    const baseModel = geo[2];
+    return [
+      `arn:${this.partition}:bedrock:${this.region}:${this.account}:inference-profile/${modelId}`,
+      `arn:${this.partition}:bedrock:*::foundation-model/${baseModel}`,
+      // Global profiles name the model without a region.
+      `arn:${this.partition}:bedrock:::foundation-model/${baseModel}`,
+    ];
   }
 
   /** S3 + CloudFront hosting. Skipped while `hosting` is off (account not yet cleared for CloudFront). */
