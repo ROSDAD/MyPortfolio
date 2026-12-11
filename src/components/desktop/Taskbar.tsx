@@ -69,7 +69,7 @@ export function Taskbar({ onLock, copilot }: { onLock: () => void; copilot?: Cop
               onClick={copilot.onToggle}
               sx={{ ...buttonSx, bgcolor: copilot.open ? "rgba(255,255,255,0.3)" : undefined }}
             >
-              <img src={asset("/icons/system/assistant.svg")} alt="" width={26} height={26} />
+              <img src={asset("/icons/system/microsoft-copilot.svg")} alt="" width={26} height={26} />
             </ButtonBase>
             {copilot.nudge && !copilot.open && (
               <Box
