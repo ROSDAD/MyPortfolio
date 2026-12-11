@@ -6,7 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { LinkApp, WindowApp } from "@/lib/apps";
 import { asset } from "@/lib/asset";
 import { profile } from "@/lib/content";
-import { PHONE_ASSISTANT_ICON, phoneDock, phoneGrid, type PhoneScreen } from "@/lib/phone";
+import { PHONE_ASSISTANT_ICON, phoneDock, phoneGrid, phoneWallpaperVars, type PhoneScreen } from "@/lib/phone";
 import { phoneWidgetLine, ROLES, roleCopy } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
 import { ProfileAvatar } from "@/components/desktop/ProfileAvatar";
@@ -230,7 +230,7 @@ function Nudge({ text, onOpen, onDismiss }: { text: string; onOpen: () => void; 
 
 /**
  * The phone's home screen: a profile widget, the app grid and a dock. Role-specific
- * wallpaper comes from the same CSS as the desktop's (.desktop-wallpaper).
+ * wallpaper is .phone-wallpaper (globals.css), shared with the lock screen.
  */
 export function PhoneHome({
   onOpen,
@@ -264,23 +264,23 @@ export function PhoneHome({
 
   return (
     <Box
-      className="desktop-wallpaper"
       inert={inert}
-      style={
-        {
-          "--wallpaper-explorer": `url("${asset("/images/desktop-bg.webp")}")`,
-          "--wallpaper-recruiter": `url("${asset("/images/recruiter-bg.svg")}")`,
-        } as CSSProperties
-      }
       sx={{
+        position: "relative",
         minHeight: "100dvh",
-        backgroundAttachment: "fixed",
         px: 2.5,
         pt: "max(20px, env(safe-area-inset-top))",
         pb: "calc(120px + env(safe-area-inset-bottom))",
       }}
     >
-      <Box sx={{ maxWidth: 480, mx: "auto" }}>
+      {/* A fixed layer rather than background-attachment: fixed, which iOS Safari ignores. */}
+      <Box
+        aria-hidden="true"
+        className="phone-wallpaper"
+        style={phoneWallpaperVars(asset) as CSSProperties}
+        sx={{ position: "fixed", inset: 0, zIndex: 0 }}
+      />
+      <Box sx={{ position: "relative", zIndex: 1, maxWidth: 480, mx: "auto" }}>
         <ProfileWidget onSwitchView={onSwitchView} />
         <Box
           component="nav"
