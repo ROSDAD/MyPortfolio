@@ -31,6 +31,16 @@ export function PhoneLockScreen() {
   const [unlocking, setUnlocking] = useState(false);
   const firstButton = useRef<HTMLButtonElement>(null);
 
+  // From here on React handles the view buttons (with the slide-away); until now the
+  // boot script did (roles.ts), so a tap during page load was never lost.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.phoneReady = "";
+    return () => {
+      delete root.dataset.phoneReady;
+    };
+  }, []);
+
   useEffect(() => {
     if (locked) firstButton.current?.focus();
   }, [locked]);
@@ -105,6 +115,7 @@ export function PhoneLockScreen() {
             <ButtonBase
               key={role}
               ref={i === 0 ? firstButton : undefined}
+              data-unlock={role}
               onClick={() => pick(role)}
               aria-describedby={`phone-lock-${role}`}
               sx={{

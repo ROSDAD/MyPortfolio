@@ -55,13 +55,16 @@ export const lockScreenNote =
  *   shows a lock-screen cover until the real lock screen has loaded.
  * - <html data-first-visit>: no saved role yet, so the boot screen plays first.
  * - <html data-phone-lock>: phones instead start at the phone lock screen, with no
- *   boot (the phone layout shows its own lock screen in the server HTML).
+ *   boot (the phone layout shows its own lock screen in the server HTML). Its
+ *   view buttons ([data-unlock]) work from here until React takes over (it sets
+ *   <html data-phone-ready>), so a tap while the page loads, or on a page whose
+ *   scripts never load, still unlocks it.
  * Storage can be blocked (private mode, policies):
  * then every visit is a first visit.
  */
-export const roleBootScript = `(function(){var d=document.documentElement,r=null;try{r=localStorage.getItem(${JSON.stringify(
+export const roleBootScript = `(function(){var d=document.documentElement,k=${JSON.stringify(
   ROLE_STORAGE_KEY,
-)})}catch(e){}var known=r==="recruiter"||r==="explorer";if(known)d.dataset.role=r;if(!(window.matchMedia&&matchMedia("(min-width: 900px)").matches)){d.dataset.phoneLock="";return}d.dataset.locked="";if(!known)d.dataset.firstVisit=""})();`;
+)},r=null;try{r=localStorage.getItem(k)}catch(e){}var known=r==="recruiter"||r==="explorer";if(known)d.dataset.role=r;if(!(window.matchMedia&&matchMedia("(min-width: 900px)").matches)){d.dataset.phoneLock="";document.addEventListener("click",function(e){if(d.dataset.phoneReady!==undefined)return;var b=e.target&&e.target.closest&&e.target.closest("[data-unlock]"),v=b&&b.getAttribute("data-unlock");if(v!=="recruiter"&&v!=="explorer")return;d.dataset.role=v;delete d.dataset.phoneLock;try{localStorage.setItem(k,v)}catch(x){}});return}d.dataset.locked="";if(!known)d.dataset.firstVisit=""})();`;
 
 /** The line under Roshan's name in the phone's profile widget. */
 export const phoneWidgetLine: Record<Role, string> = {
