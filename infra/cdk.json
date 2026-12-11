@@ -1,0 +1,17 @@
+{
+  "app": "npx tsx bin/portfolio.ts",
+  "watch": { "include": ["bin/**", "lib/**", "lambda/**"] },
+  "context": {
+    "account": "985534176896",
+    "domain": "roshandadlani.com",
+    "customDomain": false,
+    "contactTo": "roshanportfolio28@gmail.com",
+    "contactFrom": "noreply@roshandadlani.com",
+    "budgetEmail": "roshanportfolio28@gmail.com",
+    "monthlyBudgetUsd": 10,
+    "githubRepo": "ROSDAD/MyPortfolio",
+    "githubEnvironment": "aws-production",
+    "turnstileSecretParam": "/portfolio/turnstile-secret",
+    "@aws-cdk/core:enableAdditionalMetadataCollection": false
+  }
+}

@@ -1,0 +1,54 @@
+# Points CloudFront back at an earlier release that is still in the bucket
+# (deploy-aws.yml keeps the last 5). No rebuild, takes effect in seconds.
+name: Roll back AWS site
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Full commit SHA of the release to serve (see the deploy run logs, or `aws s3 ls s3://<bucket>/releases/`)
+        required: true
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: deploy-aws
+  cancel-in-progress: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: aws-production
+      url: https://www.roshandadlani.com
+    env:
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: us-east-1
+      - name: Check the release exists
+        run: |
+          [[ "$RELEASE" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::release must be a full 40-character commit SHA"; exit 1; }
+          out() { aws cloudformation describe-stacks --stack-name Portfolio \
+            --query "Stacks[0].Outputs[?OutputKey=='$1'].OutputValue" --output text; }
+          echo "BUCKET=$(out BucketName)" >> "$GITHUB_ENV"
+          echo "KVS_ARN=$(out ReleasesKvsArn)" >> "$GITHUB_ENV"
+          echo "CF_DOMAIN=$(out DistributionDomain)" >> "$GITHUB_ENV"
+          aws s3api head-object --bucket "$(out BucketName)" --key "releases/$RELEASE/index.html" > /dev/null \
+            || { echo "::error::releases/$RELEASE is not in the bucket"; exit 1; }
+      - name: Switch
+        run: |
+          etag=$(aws cloudfront-keyvaluestore describe-key-value-store --kvs-arn "$KVS_ARN" --query ETag --output text)
+          aws cloudfront-keyvaluestore put-key --kvs-arn "$KVS_ARN" --key current --value "$RELEASE" --if-match "$etag" > /dev/null
+          for i in $(seq 1 30); do
+            got=$(curl -fsS "https://$CF_DOMAIN/release.txt?check=$i" || true)
+            [ "$got" = "$RELEASE" ] && { echo "Serving $got"; exit 0; }
+            sleep 5
+          done
+          echo "::error::CloudFront still serves '$got'"
+          exit 1

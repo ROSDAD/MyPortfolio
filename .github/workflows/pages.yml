@@ -1,5 +1,6 @@
-# Deploys master to GitHub Pages. Interim: Phase 2 replaces this with
-# S3 + CloudFront via OIDC, and this site stays live until that one passes.
+# Deploys master to GitHub Pages. Interim: deploy-aws.yml serves the same build
+# from S3 + CloudFront. This stays until www is switched to CloudFront in DNS,
+# then gets deleted (docs/phase-2/RUNBOOK.md).
 name: Deploy to GitHub Pages
 
 on:
@@ -40,6 +41,8 @@ jobs:
         env:
           NEXT_PUBLIC_BASE_PATH: ${{ steps.pages.outputs.base_path }}
           NEXT_PUBLIC_SITE_URL: ${{ steps.pages.outputs.base_url }}
+          # Output of the AWS stack (infra/); set as a repository variable.
+          NEXT_PUBLIC_CONTACT_API_URL: ${{ vars.CONTACT_API_URL }}
       - name: Every asset URL in the HTML carries the base path
         env:
           BASE_PATH: ${{ steps.pages.outputs.base_path }}

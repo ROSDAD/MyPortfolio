@@ -12,5 +12,5 @@ export default defineConfig([
       "@next/next/no-img-element": "off",
     },
   },
-  globalIgnores([".next/**", "out/**", "next-env.d.ts", "assets-src/**", "node_modules/**"]),
+  globalIgnores([".next/**", "out/**", "next-env.d.ts", "assets-src/**", "node_modules/**", "infra/node_modules/**", "infra/cdk.out/**", "infra/lib/viewer-request.js"]),
 ]);
