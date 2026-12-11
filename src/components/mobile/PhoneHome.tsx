@@ -6,7 +6,7 @@ import type { CSSProperties, ReactNode } from "react";
 import type { LinkApp, WindowApp } from "@/lib/apps";
 import { asset } from "@/lib/asset";
 import { profile } from "@/lib/content";
-import { phoneDock, phoneGrid, type PhoneScreen } from "@/lib/phone";
+import { PHONE_ASSISTANT_ICON, phoneDock, phoneGrid, type PhoneScreen } from "@/lib/phone";
 import { phoneWidgetLine, ROLES, roleCopy } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
 import { ProfileAvatar } from "@/components/desktop/ProfileAvatar";
@@ -21,7 +21,8 @@ const glass = {
 const ICON = 60;
 
 /** The rounded-square tile every app icon sits on. */
-function IconTile({ src, size = ICON, badge }: { src: string; size?: number; badge?: boolean }) {
+function IconTile({ src, size = ICON, badge, orb }: { src: string; size?: number; badge?: boolean; orb?: boolean }) {
+  const inner = Math.round(size * (orb ? 0.86 : 0.64));
   return (
     <Box
       aria-hidden="true"
@@ -32,11 +33,27 @@ function IconTile({ src, size = ICON, badge }: { src: string; size?: number; bad
         borderRadius: `${Math.round(size * 0.23)}px`,
         display: "grid",
         placeItems: "center",
-        background: "linear-gradient(180deg, #ffffff 0%, #e8edf4 100%)",
-        boxShadow: "0 4px 12px rgba(0,0,0,0.25)",
+        background: orb ? "radial-gradient(circle at 50% 40%, #1a1d33 0%, #000 75%)" : "linear-gradient(180deg, #ffffff 0%, #e8edf4 100%)",
+        boxShadow: orb ? "0 4px 12px rgba(0,0,0,0.25), 0 0 14px rgba(139,92,255,0.45)" : "0 4px 12px rgba(0,0,0,0.25)",
       }}
     >
-      <img src={asset(src)} alt="" width={Math.round(size * 0.64)} height={Math.round(size * 0.64)} style={{ objectFit: "contain" }} />
+      <Box
+        component="img"
+        src={asset(src)}
+        alt=""
+        width={inner}
+        height={inner}
+        // The orb's colours swirl slowly; still for reduced motion.
+        sx={
+          orb
+            ? {
+                animation: "orbSwirl 9s linear infinite",
+                "@keyframes orbSwirl": { from: { transform: "rotate(0deg)" }, to: { transform: "rotate(360deg)" } },
+                "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+              }
+            : { objectFit: "contain" }
+        }
+      />
       {badge && (
         <Box
           sx={{
@@ -161,6 +178,57 @@ function ProfileWidget({ onSwitchView }: { onSwitchView: () => void }) {
 }
 
 /**
+ * The hint that pops up over the Assistant's dock icon. The icon is the dock's
+ * first, so the bubble starts at its left edge (a centred one would run off screen)
+ * and its tail points down at the icon.
+ */
+function Nudge({ text, onOpen, onDismiss }: { text: string; onOpen: () => void; onDismiss: () => void }) {
+  return (
+    <Box
+      role="status"
+      sx={{
+        position: "absolute",
+        bottom: "calc(100% + 14px)",
+        left: -4,
+        display: "flex",
+        alignItems: "center",
+        gap: 0.25,
+        pl: 1.75,
+        pr: 0.5,
+        py: 0.75,
+        whiteSpace: "nowrap",
+        borderRadius: "18px",
+        bgcolor: "rgba(255,255,255,0.96)",
+        color: "#111",
+        boxShadow: "0 8px 24px rgba(0,0,0,0.35), 0 0 18px rgba(139,92,255,0.35)",
+        transformOrigin: "34px 100%",
+        animation: "phoneNudgeIn 420ms cubic-bezier(.2,1.4,.4,1) both",
+        "@keyframes phoneNudgeIn": {
+          from: { opacity: 0, transform: "translateY(10px) scale(0.85)" },
+          to: { opacity: 1, transform: "none" },
+        },
+        "@media (prefers-reduced-motion: reduce)": { animation: "none" },
+        "&::after": {
+          content: '""',
+          position: "absolute",
+          top: "100%",
+          left: 28,
+          border: "7px solid transparent",
+          borderTopColor: "rgba(255,255,255,0.96)",
+        },
+      }}
+    >
+      <ButtonBase onClick={onOpen} sx={{ fontSize: 14, fontWeight: 600, fontFamily: "inherit" }}>
+        {text}
+      </ButtonBase>
+      <ButtonBase aria-label="Dismiss" onClick={onDismiss} sx={{ px: 0.75, py: 0.25, fontSize: 18, lineHeight: 1, color: "#666", borderRadius: 2 }}>
+        ×
+      </ButtonBase>
+    </Box>
+  );
+}
+
+/**
  * The phone's home screen: a profile widget, the app grid and a dock. Role-specific
  * wallpaper comes from the same CSS as the desktop's (.desktop-wallpaper).
  */
@@ -172,21 +240,24 @@ export function PhoneHome({
 }: {
   onOpen: (s: PhoneScreen) => void;
   onSwitchView: () => void;
-  /** The Assistant's dock icon, when the chat API is configured. */
-  assistant?: { attention: boolean };
+  /** The Assistant's dock icon, when the chat API is configured, and its hint bubble. */
+  assistant?: { attention: boolean; nudge: string | null; onDismissNudge: () => void };
   inert: boolean;
 }) {
   const dock: ReactNode[] = [];
   if (assistant) {
+    const openAssistant = () => onOpen({ app: "assistant" });
     dock.push(
-      <ButtonBase
-        key="assistant"
-        onClick={() => onOpen({ app: "assistant" })}
-        aria-label={assistant.attention ? "Roshan's Assistant, new" : "Roshan's Assistant"}
-        sx={tileSx}
-      >
-        <IconTile src="/icons/system/microsoft-copilot.svg" badge={assistant.attention} />
-      </ButtonBase>,
+      <Box key="assistant" sx={{ position: "relative", display: "flex" }}>
+        <ButtonBase
+          onClick={openAssistant}
+          aria-label={assistant.attention ? "Roshan's Assistant, new" : "Roshan's Assistant"}
+          sx={tileSx}
+        >
+          <IconTile src={PHONE_ASSISTANT_ICON} badge={assistant.attention} orb />
+        </ButtonBase>
+        {assistant.nudge && <Nudge text={assistant.nudge} onOpen={openAssistant} onDismiss={assistant.onDismissNudge} />}
+      </Box>,
     );
   }
   phoneDock.forEach((app) => dock.push(<AppTile key={app.id} app={app} onOpen={onOpen} label={false} />));

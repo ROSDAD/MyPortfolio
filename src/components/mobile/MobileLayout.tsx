@@ -7,7 +7,7 @@ import { windowApps, WINDOW_APP_IDS, type AppId } from "@/lib/apps";
 import { asset } from "@/lib/asset";
 import { CHAT_API_URL, COPILOT_OPENED_KEY } from "@/lib/copilot";
 import { isPhoneApp, phoneTarget, type PhoneScreen } from "@/lib/phone";
-import { DEFAULT_ROLE } from "@/lib/roles";
+import { copilotNudge, DEFAULT_ROLE } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
 import { ActionRunnerContext } from "@/components/ActionRunner";
 import { lockPhone, usePhoneLocked, useRole } from "@/components/desktop/useRole";
@@ -21,6 +21,10 @@ const CopilotPanel = dynamic(() => import("@/components/desktop/CopilotPanel").t
 const ORDER = ["experience", "projects", "skills", "education", "certifications", "activities", "contact"] as const;
 
 const SHEET_MS = 320;
+
+/** The Assistant's hint bubble: as on the desktop, on every visit, shortly after unlocking. */
+const NUDGE_DELAY_MS = 1500;
+const NUDGE_SHOW_MS = 12000;
 
 /** How many apps deep this history entry is (0 = the home screen). */
 const depthOf = (state: unknown) =>
@@ -183,6 +187,18 @@ export function MobileLayout() {
   const { stack, open, back, clearFilter } = usePhoneApps();
   const [assistantMounted, setAssistantMounted] = useState(false);
   const [attention, setAttention] = useState(false);
+  const [nudge, setNudge] = useState(false);
+
+  useEffect(() => {
+    if (!CHAT_API_URL || locked) return;
+    const show = window.setTimeout(() => setNudge(true), NUDGE_DELAY_MS);
+    const hide = window.setTimeout(() => setNudge(false), NUDGE_DELAY_MS + NUDGE_SHOW_MS);
+    return () => {
+      window.clearTimeout(show);
+      window.clearTimeout(hide);
+      setNudge(false);
+    };
+  }, [locked]);
 
   useEffect(() => {
     if (!CHAT_API_URL) return;
@@ -198,6 +214,7 @@ export function MobileLayout() {
     (screen: PhoneScreen) => {
       if (screen.app === "assistant") {
         setAssistantMounted(true);
+        setNudge(false);
         setAttention(false);
         try {
           sessionStorage.setItem(COPILOT_OPENED_KEY, "1");
@@ -234,7 +251,15 @@ export function MobileLayout() {
         <PhoneHome
           onOpen={openScreen}
           onSwitchView={lockPhone}
-          assistant={CHAT_API_URL ? { attention } : undefined}
+          assistant={
+            CHAT_API_URL
+              ? {
+                  attention,
+                  nudge: nudge && stack.length === 0 ? copilotNudge[role ?? DEFAULT_ROLE] : null,
+                  onDismissNudge: () => setNudge(false),
+                }
+              : undefined
+          }
           inert={locked || stack.length > 0}
         />
         {ORDER.map((id) => {

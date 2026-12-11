@@ -6,6 +6,7 @@ import { Box, Button, Chip, IconButton, InputBase, Stack, Typography } from "@mu
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { asset } from "@/lib/asset";
 import { certifications, experience, projects } from "@/lib/content";
+import { PHONE_ASSISTANT_ICON } from "@/lib/phone";
 import { askCopilot, COPILOT_LIMITS, CopilotError, type CopilotMessage, type CopilotReply, type EvidenceKind } from "@/lib/copilot";
 import { copilotIntro, type Role } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
@@ -216,7 +217,7 @@ export function CopilotPanel({
             <ArrowBackIosNewIcon fontSize="small" />
           </IconButton>
         )}
-        <img src={asset("/icons/system/microsoft-copilot.svg")} alt="" width={28} height={28} />
+        <img src={asset(sheet ? PHONE_ASSISTANT_ICON : "/icons/system/microsoft-copilot.svg")} alt="" width={28} height={28} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" sx={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2 }}>
             Roshan&apos;s Assistant
