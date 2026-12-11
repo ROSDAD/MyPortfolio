@@ -17,6 +17,7 @@ import type {
   FaqItem,
   Profile,
   Project,
+  Skill,
   SkillsFile,
   YearMonth,
 } from "./types";
@@ -44,6 +45,27 @@ export function findEvidence(ref: EvidenceRef): Project | Experience | Certifica
     case "certification":
       return certifications.find((c) => c.id === ref.id);
   }
+}
+
+/** What a piece of evidence is called on the site, or null if visitors can't see it. */
+export function evidenceTitle(ref: EvidenceRef): string | null {
+  switch (ref.type) {
+    case "project": {
+      const p = listedProjects.find((x) => x.id === ref.id);
+      return p ? p.title : null;
+    }
+    case "experience": {
+      const e = experience.find((x) => x.id === ref.id);
+      return e ? `${e.title}, ${e.company}` : null;
+    }
+    case "certification":
+      return certifications.find((x) => x.id === ref.id)?.name ?? null;
+  }
+}
+
+/** A skill's evidence that a visitor can open (hidden projects are left out). */
+export function visibleEvidence(skill: Skill): EvidenceRef[] {
+  return skill.evidence.filter((e) => evidenceTitle(e) !== null);
 }
 
 /** Case-insensitive match of a free-text tag against a project's title and stack. */
