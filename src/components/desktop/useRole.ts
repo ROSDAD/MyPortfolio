@@ -1,0 +1,38 @@
+"use client";
+import { useSyncExternalStore } from "react";
+import { isRole, ROLE_STORAGE_KEY, type Role } from "@/lib/roles";
+
+// The role lives on <html data-role> (set before paint by roleBootScript) and in
+// localStorage. This tiny store keeps React in sync with both.
+const listeners = new Set<() => void>();
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function readRole(): Role | null {
+  const r = document.documentElement.dataset.role;
+  return isRole(r) ? r : null;
+}
+
+/** The visitor's role, or null before they pick one (and during server rendering). */
+export function useRole(): Role | null {
+  return useSyncExternalStore(subscribe, readRole, () => null);
+}
+
+export function setRole(role: Role) {
+  const root = document.documentElement;
+  root.dataset.role = role;
+  delete root.dataset.firstVisit;
+  try {
+    localStorage.setItem(ROLE_STORAGE_KEY, role);
+  } catch {
+    // Storage blocked: the role still applies for this visit.
+  }
+  listeners.forEach((l) => l());
+}
+
+export const isFirstVisit = () => document.documentElement.dataset.firstVisit !== undefined;
+
+export const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
