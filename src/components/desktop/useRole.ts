@@ -26,6 +26,7 @@ export function setRole(role: Role) {
   root.dataset.role = role;
   delete root.dataset.firstVisit;
   delete root.dataset.locked;
+  delete root.dataset.phoneLock;
   try {
     localStorage.setItem(ROLE_STORAGE_KEY, role);
   } catch {
@@ -40,3 +41,16 @@ export const isFirstVisit = () => document.documentElement.dataset.firstVisit !=
 export const isLockedAtLoad = () => document.documentElement.dataset.locked !== undefined;
 
 export const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const readPhoneLocked = () => document.documentElement.dataset.phoneLock !== undefined;
+
+/** True while the phone lock screen is up (from page load, or after "Switch view"). */
+export function usePhoneLocked(): boolean {
+  return useSyncExternalStore(subscribe, readPhoneLocked, () => false);
+}
+
+/** Back to the phone lock screen, to pick a view again. setRole unlocks it. */
+export function lockPhone() {
+  document.documentElement.dataset.phoneLock = "";
+  listeners.forEach((l) => l());
+}

@@ -33,9 +33,9 @@ describe("roles", () => {
     expect(boot({})).toEqual({ locked: "", firstVisit: "" });
   });
 
-  it("phone: never locked (the mobile layout has no lock screen), role still applied", () => {
-    expect(boot({ wide: false })).toEqual({});
-    expect(boot({ wide: false, stored: "recruiter" })).toEqual({ role: "recruiter" });
+  it("phone: the phone lock screen instead, never the desktop lock or boot; role still applied", () => {
+    expect(boot({ wide: false })).toEqual({ phoneLock: "" });
+    expect(boot({ wide: false, stored: "recruiter" })).toEqual({ role: "recruiter", phoneLock: "" });
   });
 
   it("ignores junk in storage and survives blocked storage", () => {

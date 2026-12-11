@@ -1,4 +1,5 @@
 "use client";
+import ArrowBackIosNewIcon from "@mui/icons-material/ArrowBackIosNew";
 import CloseIcon from "@mui/icons-material/Close";
 import SendIcon from "@mui/icons-material/Send";
 import { Box, Button, Chip, IconButton, InputBase, Stack, Typography } from "@mui/material";
@@ -8,7 +9,7 @@ import { certifications, experience, projects } from "@/lib/content";
 import { askCopilot, COPILOT_LIMITS, CopilotError, type CopilotMessage, type CopilotReply, type EvidenceKind } from "@/lib/copilot";
 import { copilotIntro, type Role } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
-import { useWindowManager } from "./WindowManager";
+import { useActionRunner } from "@/components/ActionRunner";
 
 const PANEL_WIDTH = 400;
 
@@ -91,8 +92,24 @@ function Answer({ reply, run }: { reply: CopilotReply; run: (action: unknown) =>
   );
 }
 
-export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Role; onClose: () => void }) {
-  const { run } = useWindowManager();
+/**
+ * "docked": the desktop panel above the taskbar. "sheet": fills its parent, for the
+ * phone's full-screen Assistant app (the sheet around it does the sliding).
+ */
+export function CopilotPanel({
+  open,
+  role,
+  onClose,
+  variant = "docked",
+}: {
+  open: boolean;
+  role: Role;
+  onClose: () => void;
+  variant?: "docked" | "sheet";
+}) {
+  const runner = useActionRunner();
+  const run = runner ?? (() => false);
+  const sheet = variant === "sheet";
   const [messages, setMessages] = useState<CopilotMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -105,8 +122,9 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
   const intro = copilotIntro[role];
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
-  }, [open]);
+    // On a phone, focusing would pop the keyboard over the suggested questions.
+    if (open && !sheet) inputRef.current?.focus();
+  }, [open, sheet]);
 
   useEffect(() => () => pending.current?.abort(), []);
 
@@ -161,31 +179,43 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
       aria-label="Roshan's Assistant"
       aria-hidden={!open}
       inert={!open}
-      sx={{
-        position: "fixed",
-        right: 12,
-        bottom: tokens.taskbarHeight + 12,
-        width: PANEL_WIDTH,
-        maxWidth: "calc(100vw - 24px)",
-        height: "min(640px, calc(100vh - 96px))",
-        zIndex: 1100,
-        display: "flex",
-        flexDirection: "column",
-        bgcolor: "rgba(32,32,32,0.92)",
-        backdropFilter: "blur(16px)",
-        border: `1px solid ${tokens.border}`,
-        borderRadius: 2,
-        boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
-        color: "#fff",
-        transformOrigin: "bottom right",
-        transition: "opacity 160ms ease, transform 160ms ease",
-        opacity: open ? 1 : 0,
-        transform: open ? "none" : "translateY(16px) scale(0.98)",
-        pointerEvents: open ? "auto" : "none",
-        "@media (prefers-reduced-motion: reduce)": { transition: "none" },
-      }}
+      sx={
+        sheet
+          ? { height: "100%", display: "flex", flexDirection: "column", color: "#fff", bgcolor: "#1c1c1e" }
+          : {
+              position: "fixed",
+              right: 12,
+              bottom: tokens.taskbarHeight + 12,
+              width: PANEL_WIDTH,
+              maxWidth: "calc(100vw - 24px)",
+              height: "min(640px, calc(100vh - 96px))",
+              zIndex: 1100,
+              display: "flex",
+              flexDirection: "column",
+              bgcolor: "rgba(32,32,32,0.92)",
+              backdropFilter: "blur(16px)",
+              border: `1px solid ${tokens.border}`,
+              borderRadius: 2,
+              boxShadow: "0 12px 40px rgba(0,0,0,0.5)",
+              color: "#fff",
+              transformOrigin: "bottom right",
+              transition: "opacity 160ms ease, transform 160ms ease",
+              opacity: open ? 1 : 0,
+              transform: open ? "none" : "translateY(16px) scale(0.98)",
+              pointerEvents: open ? "auto" : "none",
+              "@media (prefers-reduced-motion: reduce)": { transition: "none" },
+            }
+      }
     >
-      <Stack direction="row" sx={{ alignItems: "center", gap: 1.25, px: 2, py: 1.25, borderBottom: `1px solid ${tokens.border}` }}>
+      <Stack
+        direction="row"
+        sx={{ alignItems: "center", gap: 1.25, px: 2, py: 1.25, pt: sheet ? "max(12px, env(safe-area-inset-top))" : 1.25, borderBottom: `1px solid ${tokens.border}` }}
+      >
+        {sheet && (
+          <IconButton aria-label="Back to the home screen" onClick={onClose} size="small" sx={{ color: tokens.accent, ml: -1 }}>
+            <ArrowBackIosNewIcon fontSize="small" />
+          </IconButton>
+        )}
         <img src={asset("/icons/system/microsoft-copilot.svg")} alt="" width={28} height={28} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" sx={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2 }}>
@@ -193,13 +223,15 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
           </Typography>
           <Typography sx={{ fontSize: 12, color: "rgba(255,255,255,0.6)" }}>Answers from Roshan&apos;s portfolio</Typography>
         </Box>
-        <IconButton aria-label="Close Roshan's Assistant" onClick={onClose} size="small" sx={{ color: "#fff" }}>
-          <CloseIcon fontSize="small" />
-        </IconButton>
+        {!sheet && (
+          <IconButton aria-label="Close Roshan's Assistant" onClick={onClose} size="small" sx={{ color: "#fff" }}>
+            <CloseIcon fontSize="small" />
+          </IconButton>
+        )}
       </Stack>
 
       <Stack ref={listRef} aria-live="polite" sx={{ flex: 1, overflowY: "auto", p: 2, gap: 1.25 }}>
-        <Bubble from="copilot">{intro.greeting}</Bubble>
+        <Bubble from="copilot">{sheet ? intro.phoneGreeting : intro.greeting}</Bubble>
         {messages.length === 0 && (
           <Stack direction="row" sx={{ flexWrap: "wrap", gap: 1 }} aria-label="Suggested questions">
             {intro.prompts.map((p) => (
@@ -229,7 +261,7 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
         )}
       </Stack>
 
-      <Box component="form" onSubmit={submit} sx={{ px: 1.5, pt: 1, pb: 1.25, borderTop: `1px solid ${tokens.border}` }}>
+      <Box component="form" onSubmit={submit} sx={{ px: 1.5, pt: 1, pb: sheet ? "max(10px, env(safe-area-inset-bottom))" : 1.25, borderTop: `1px solid ${tokens.border}` }}>
         <Stack direction="row" sx={{ alignItems: "flex-end", gap: 1, bgcolor: "rgba(255,255,255,0.06)", borderRadius: 1.5, pl: 1.5, pr: 0.5, py: 0.5 }}>
           <InputBase
             inputRef={inputRef}
@@ -248,7 +280,7 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
           </IconButton>
         </Stack>
         <Typography sx={{ mt: 0.75, fontSize: 11, color: "rgba(255,255,255,0.55)", lineHeight: 1.4 }}>
-          AI answers can be wrong; the windows have the details. Questions are kept for 90 days, without names or IP addresses, to improve answers.
+          AI answers can be wrong; the {sheet ? "apps" : "windows"} have the details. Questions are kept for 90 days, without names or IP addresses, to improve answers.
           {remaining !== undefined && remaining <= 5 && ` ${remaining} question${remaining === 1 ? "" : "s"} left today.`}
         </Typography>
       </Box>

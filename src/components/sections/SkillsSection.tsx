@@ -1,7 +1,7 @@
 "use client";
 import { Avatar, Box, Button, ButtonBase, Chip, Popover, Stack, Typography } from "@mui/material";
 import { useId, useState } from "react";
-import { useOptionalWindowManager } from "@/components/desktop/WindowManager";
+import { useActionRunner } from "@/components/ActionRunner";
 import { evidenceTitle, skillCategories, skills, visibleEvidence } from "@/lib/content";
 import type { EvidenceType, Skill } from "@/lib/types";
 import { asset } from "@/lib/asset";
@@ -72,7 +72,7 @@ function SkillChip({ skill, highlight, onOpen }: { skill: Skill; highlight?: str
 }
 
 function EvidencePanel({ skill, onClose }: { skill: Skill; onClose: () => void }) {
-  const wm = useOptionalWindowManager();
+  const run = useActionRunner();
   const evidence = visibleEvidence(skill);
 
   return (
@@ -96,11 +96,11 @@ function EvidencePanel({ skill, onClose }: { skill: Skill; onClose: () => void }
                 {items.map((e) => {
                   const title = evidenceTitle(e)!;
                   const label = e.via ? `${title} (as ${e.via})` : title;
-                  return wm ? (
+                  return run ? (
                     <ButtonBase
                       key={`${e.type}-${e.id}`}
                       onClick={() => {
-                        wm.run({ type: "open_evidence", kind: e.type, id: e.id });
+                        run({ type: "open_evidence", kind: e.type, id: e.id });
                         onClose();
                       }}
                       sx={evidenceSx}
@@ -108,7 +108,7 @@ function EvidencePanel({ skill, onClose }: { skill: Skill; onClose: () => void }
                       {label} <span aria-hidden="true">↗</span>
                     </ButtonBase>
                   ) : (
-                    // Phones have no windows: jump to the section instead.
+                    // Outside both layouts (never in practice): jump to the section instead.
                     <ButtonBase key={`${e.type}-${e.id}`} component="a" href={`#${g.section}`} onClick={onClose} sx={evidenceSx}>
                       {label} <span aria-hidden="true">↓</span>
                     </ButtonBase>

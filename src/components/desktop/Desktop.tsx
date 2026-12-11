@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, type CSSProperties } from "react";
 import { windowApps } from "@/lib/apps";
 import { asset } from "@/lib/asset";
-import { CHAT_API_URL } from "@/lib/copilot";
+import { CHAT_API_URL, COPILOT_OPENED_KEY } from "@/lib/copilot";
 import { profile } from "@/lib/content";
 import { copilotNudge, DEFAULT_ROLE, type Role } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
@@ -23,8 +23,6 @@ const loadLockScreen = () => import("./LockScreen").then((m) => m.LockScreen);
 const LockScreen = dynamic(loadLockScreen, { ssr: false });
 const CopilotPanel = dynamic(() => import("./CopilotPanel").then((m) => m.CopilotPanel), { ssr: false });
 
-/** Set once the visitor opens the assistant; until then its button pulses. */
-const OPENED_KEY = "portfolio.copilot.opened";
 const NUDGE_DELAY_MS = 1500;
 const NUDGE_SHOW_MS = 12000;
 
@@ -102,7 +100,7 @@ function useCopilot(role: Role | null, onDesktop: boolean) {
     if (!CHAT_API_URL || !onDesktop) return;
     try {
       // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from storage after mount
-      setAttention(!sessionStorage.getItem(OPENED_KEY));
+      setAttention(!sessionStorage.getItem(COPILOT_OPENED_KEY));
     } catch {
       setAttention(true);
     }
@@ -122,7 +120,7 @@ function useCopilot(role: Role | null, onDesktop: boolean) {
     setNudge(false);
     setAttention(false);
     try {
-      sessionStorage.setItem(OPENED_KEY, "1");
+      sessionStorage.setItem(COPILOT_OPENED_KEY, "1");
     } catch {
       // Storage blocked: the pulse may come back on the next load.
     }

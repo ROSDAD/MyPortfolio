@@ -59,7 +59,7 @@ const LINK_ICONS: Record<string, string> = {
   slack: "/icons/apps/slack.webp",
 };
 
-function link(id: string, withSubtext = false): LinkApp {
+export function link(id: string, withSubtext = false): LinkApp {
   const l = profile.links.find((x) => x.id === id);
   if (!l) throw new Error(`content/profile.json has no link with id "${id}"`);
   return {

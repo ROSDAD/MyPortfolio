@@ -16,9 +16,10 @@ export const roleCopy: Record<Role, { label: string; pitch: string }> = {
 };
 
 /** Roshan's Assistant's opening line and suggested questions for each view. */
-export const copilotIntro: Record<Role, { greeting: string; prompts: readonly string[] }> = {
+export const copilotIntro: Record<Role, { greeting: string; phoneGreeting: string; prompts: readonly string[] }> = {
   recruiter: {
     greeting: "Hi, I'm Roshan's Assistant. Ask me about his experience, skills or fit for your role, and I'll open the right windows as we go.",
+    phoneGreeting: "Hi, I'm Roshan's Assistant. Ask me about his experience, skills or fit for your role, and I'll open the right apps as we go.",
     prompts: [
       "Give me a 30-second summary",
       "Is he authorized to work in the US?",
@@ -28,6 +29,7 @@ export const copilotIntro: Record<Role, { greeting: string; prompts: readonly st
   },
   explorer: {
     greeting: "Hi, I'm Roshan's Assistant. Ask me anything about Roshan's work and projects, and I'll show you around the desktop.",
+    phoneGreeting: "Hi, I'm Roshan's Assistant. Ask me anything about Roshan's work and projects, and I'll open the right apps as we go.",
     prompts: [
       "What's his strongest project?",
       "Show me his machine learning work",
@@ -52,9 +54,21 @@ export const lockScreenNote =
  * - <html data-locked>: every desktop-width visit starts at the lock screen; CSS
  *   shows a lock-screen cover until the real lock screen has loaded.
  * - <html data-first-visit>: no saved role yet, so the boot screen plays first.
- * Phones get none of these. Storage can be blocked (private mode, policies):
+ * - <html data-phone-lock>: phones instead start at the phone lock screen, with no
+ *   boot (the phone layout shows its own lock screen in the server HTML).
+ * Storage can be blocked (private mode, policies):
  * then every visit is a first visit.
  */
 export const roleBootScript = `(function(){var d=document.documentElement,r=null;try{r=localStorage.getItem(${JSON.stringify(
   ROLE_STORAGE_KEY,
-)})}catch(e){}var known=r==="recruiter"||r==="explorer";if(known)d.dataset.role=r;if(!(window.matchMedia&&matchMedia("(min-width: 900px)").matches))return;d.dataset.locked="";if(!known)d.dataset.firstVisit=""})();`;
+)})}catch(e){}var known=r==="recruiter"||r==="explorer";if(known)d.dataset.role=r;if(!(window.matchMedia&&matchMedia("(min-width: 900px)").matches)){d.dataset.phoneLock="";return}d.dataset.locked="";if(!known)d.dataset.firstVisit=""})();`;
+
+/** The line under Roshan's name in the phone's profile widget. */
+export const phoneWidgetLine: Record<Role, string> = {
+  recruiter: "Résumé, experience and projects, one tap away.",
+  explorer: "Every app here is a part of the story. Tap around.",
+};
+
+/** The phone lock screen's version of lockScreenNote. */
+export const phoneLockNote =
+  "I built two versions of this site: one for recruiters in a hurry, and one for everyone else. Pick yours, you can switch anytime.";
