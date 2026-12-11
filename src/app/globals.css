@@ -80,3 +80,15 @@ html[data-first-visit] .boot-screen {
 html[data-locked] .lock-cover {
   display: block;
 }
+
+/* Phone lock screen (every phone visit): in the server HTML, shown while
+   <html data-phone-lock> is set by roleBootScript, until a view is picked. */
+.phone-lock {
+  display: none;
+}
+html[data-phone-lock] .phone-lock {
+  display: flex;
+}
+html[data-phone-lock] body {
+  overflow: hidden;
+}

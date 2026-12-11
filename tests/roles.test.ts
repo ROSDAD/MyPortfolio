@@ -1,21 +1,38 @@
 import { describe, expect, it } from "vitest";
 import { isRole, ROLE_STORAGE_KEY, roleBootScript, roleCopy, ROLES } from "@/lib/roles";
 
-/** Runs roleBootScript against a fake browser and returns <html>'s dataset. */
-function boot({ stored, wide = true, storageThrows = false }: { stored?: string; wide?: boolean; storageThrows?: boolean }) {
+type Click = (e: { target: { closest: (sel: string) => { getAttribute: (n: string) => string } | null } }) => void;
+
+/** Runs roleBootScript against a fake browser; returns <html>'s dataset and what it stored or listened for. */
+function run({ stored, wide = true, storageThrows = false }: { stored?: string; wide?: boolean; storageThrows?: boolean }) {
   const dataset: Record<string, string> = {};
+  const saved: Record<string, string> = {};
+  let onClick: Click | null = null;
   const localStorage = {
     getItem: (k: string) => {
       if (storageThrows) throw new Error("blocked");
       return k === ROLE_STORAGE_KEY ? (stored ?? null) : null;
     },
+    setItem: (k: string, v: string) => {
+      saved[k] = v;
+    },
   };
   const matchMedia = (q: string) => ({ matches: q === "(min-width: 900px)" && wide });
   const window = { matchMedia };
-  const document = { documentElement: { dataset } };
+  const document = {
+    documentElement: { dataset },
+    addEventListener: (type: string, fn: Click) => {
+      if (type === "click") onClick = fn;
+    },
+  };
   new Function("document", "localStorage", "window", "matchMedia", roleBootScript)(document, localStorage, window, matchMedia);
-  return dataset;
+  /** A click on an element whose nearest [data-unlock] ancestor has this value (null: none). */
+  const click = (unlock: string | null) =>
+    onClick?.({ target: { closest: () => (unlock === null ? null : { getAttribute: () => unlock }) } });
+  return { dataset, saved, click, listens: onClick !== null };
 }
+
+const boot = (opts: Parameters<typeof run>[0]) => run(opts).dataset;
 
 describe("roles", () => {
   it("has copy for every role", () => {
@@ -33,9 +50,26 @@ describe("roles", () => {
     expect(boot({})).toEqual({ locked: "", firstVisit: "" });
   });
 
-  it("phone: never locked (the mobile layout has no lock screen), role still applied", () => {
-    expect(boot({ wide: false })).toEqual({});
-    expect(boot({ wide: false, stored: "recruiter" })).toEqual({ role: "recruiter" });
+  it("phone: the phone lock screen instead, never the desktop lock or boot; role still applied", () => {
+    expect(boot({ wide: false })).toEqual({ phoneLock: "" });
+    expect(boot({ wide: false, stored: "recruiter" })).toEqual({ role: "recruiter", phoneLock: "" });
+  });
+
+  it("phone: a view button unlocks before React takes over, and only then", () => {
+    const phone = run({ wide: false });
+    phone.click(null);
+    phone.click("admin");
+    expect(phone.dataset).toEqual({ phoneLock: "" });
+    phone.click("recruiter");
+    expect(phone.dataset).toEqual({ role: "recruiter" });
+    expect(phone.saved).toEqual({ [ROLE_STORAGE_KEY]: "recruiter" });
+
+    const ready = run({ wide: false });
+    ready.dataset.phoneReady = "";
+    ready.click("explorer");
+    expect(ready.dataset).toEqual({ phoneLock: "", phoneReady: "" });
+
+    expect(run({}).listens).toBe(false);
   });
 
   it("ignores junk in storage and survives blocked storage", () => {

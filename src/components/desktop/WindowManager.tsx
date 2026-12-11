@@ -1,5 +1,6 @@
 "use client";
 import { createContext, useCallback, useContext, useMemo, useReducer, type ReactNode } from "react";
+import { ActionRunnerContext } from "@/components/ActionRunner";
 import { parseDesktopAction, resolveDesktopAction } from "@/lib/desktop-actions";
 import { initialWindowState, windowReducer, type WindowCommand, type WindowManagerState } from "@/lib/window-manager";
 
@@ -28,12 +29,11 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const api = useMemo(() => ({ state, dispatch, run }), [state, run]);
-  return <WindowManagerContext.Provider value={api}>{children}</WindowManagerContext.Provider>;
-}
-
-/** The window manager on the desktop; null in the mobile layout, which has no windows. */
-export function useOptionalWindowManager(): WindowManagerApi | null {
-  return useContext(WindowManagerContext);
+  return (
+    <WindowManagerContext.Provider value={api}>
+      <ActionRunnerContext.Provider value={run}>{children}</ActionRunnerContext.Provider>
+    </WindowManagerContext.Provider>
+  );
 }
 
 export function useWindowManager(): WindowManagerApi {
