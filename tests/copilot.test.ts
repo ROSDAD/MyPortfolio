@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildHistory, chatUrlFrom, COPILOT_LIMITS, type CopilotMessage } from "@/lib/copilot";
-import { copilotIntro, ROLES } from "@/lib/roles";
+import { copilotIntro, copilotNudge, ROLES } from "@/lib/roles";
 
 const reply = (answer: string): CopilotMessage => ({ from: "copilot", reply: { answer, sources: [], actions: [] } });
 const asked = (text: string): CopilotMessage => ({ from: "visitor", text });
@@ -56,6 +56,9 @@ describe("copilot intro", () => {
       expect(copilotIntro[role].greeting.length).toBeGreaterThan(0);
       expect(copilotIntro[role].prompts.length).toBeGreaterThanOrEqual(3);
       for (const p of copilotIntro[role].prompts) expect(p.length).toBeLessThanOrEqual(COPILOT_LIMITS.message);
+      // The hint sits in one line above the taskbar.
+      expect(copilotNudge[role]).toMatch(/Roshan's Assistant/);
+      expect(copilotNudge[role].length).toBeLessThanOrEqual(45);
     }
   });
 });

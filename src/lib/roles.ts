@@ -37,8 +37,11 @@ export const copilotIntro: Record<Role, { greeting: string; prompts: readonly st
   },
 };
 
-/** Shown once per visit to recruiters, next to the Copilot button. */
-export const copilotNudge = "Short on time? Ask Roshan's Assistant.";
+/** The hint shown once per visit next to the assistant's taskbar button. */
+export const copilotNudge: Record<Role, string> = {
+  recruiter: "Short on time? Ask Roshan's Assistant.",
+  explorer: "Got a question? Ask Roshan's Assistant.",
+};
 
 export const lockScreenNote =
   "I built two versions of this desktop: one for recruiters in a hurry, and one for everyone else. Pick yours, you can switch anytime.";
