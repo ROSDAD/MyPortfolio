@@ -186,7 +186,7 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
       }}
     >
       <Stack direction="row" sx={{ alignItems: "center", gap: 1.25, px: 2, py: 1.25, borderBottom: `1px solid ${tokens.border}` }}>
-        <img src={asset("/icons/system/cortana.webp")} alt="" width={28} height={28} />
+        <img src={asset("/icons/system/copilot.svg")} alt="" width={28} height={28} />
         <Box sx={{ flex: 1, minWidth: 0 }}>
           <Typography component="h2" sx={{ fontSize: 15, fontWeight: 600, lineHeight: 1.2 }}>
             Roshan Copilot
