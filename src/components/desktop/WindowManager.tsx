@@ -31,6 +31,11 @@ export function WindowManagerProvider({ children }: { children: ReactNode }) {
   return <WindowManagerContext.Provider value={api}>{children}</WindowManagerContext.Provider>;
 }
 
+/** The window manager on the desktop; null in the mobile layout, which has no windows. */
+export function useOptionalWindowManager(): WindowManagerApi | null {
+  return useContext(WindowManagerContext);
+}
+
 export function useWindowManager(): WindowManagerApi {
   const ctx = useContext(WindowManagerContext);
   if (!ctx) throw new Error("useWindowManager must be used inside <WindowManagerProvider>");
