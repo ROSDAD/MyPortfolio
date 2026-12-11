@@ -14,7 +14,7 @@ export const siteDescription =
   [
     `Portfolio of ${profile.name}`,
     latestDegree ? `${latestDegree.degree}, ${latestDegree.institution}` : null,
-    latestRole ? `formerly ${latestRole.title} at ${latestRole.company}` : null,
+    latestRole ? `${latestRole.end ? "formerly " : ""}${latestRole.title} at ${latestRole.company}` : null,
   ]
     .filter(Boolean)
     .join(" · ") + ". Projects, experience, skills and contact.";
