@@ -14,5 +14,8 @@ export function useNow(intervalMs = 15_000): Date | null {
 }
 
 export const formatTime = (d: Date) => d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+/** 24-hour "HH:mm", e.g. 18:05. */
+export const formatTime24 = (d: Date) =>
+  d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 export const formatShortDate = (d: Date) => d.toLocaleDateString(undefined, { day: "numeric", month: "numeric", year: "numeric" });
 export const formatLongDate = (d: Date) => d.toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" });
