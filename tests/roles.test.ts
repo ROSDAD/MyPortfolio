@@ -24,21 +24,22 @@ describe("roles", () => {
     expect(isRole("engineer")).toBe(false);
   });
 
-  it("returning visitor: applies the saved role and skips the boot", () => {
-    expect(boot({ stored: "recruiter" })).toEqual({ role: "recruiter" });
-    expect(boot({ stored: "explorer" })).toEqual({ role: "explorer" });
+  it("returning visitor: applies the saved role and starts locked, without the boot", () => {
+    expect(boot({ stored: "recruiter" })).toEqual({ role: "recruiter", locked: "" });
+    expect(boot({ stored: "explorer" })).toEqual({ role: "explorer", locked: "" });
   });
 
-  it("first visit on a desktop-width screen: flags the boot screen", () => {
-    expect(boot({})).toEqual({ firstVisit: "" });
+  it("first visit on a desktop-width screen: locked, with the boot first", () => {
+    expect(boot({})).toEqual({ locked: "", firstVisit: "" });
   });
 
-  it("first visit on a phone: no boot (the mobile layout has none)", () => {
+  it("phone: never locked (the mobile layout has no lock screen), role still applied", () => {
     expect(boot({ wide: false })).toEqual({});
+    expect(boot({ wide: false, stored: "recruiter" })).toEqual({ role: "recruiter" });
   });
 
   it("ignores junk in storage and survives blocked storage", () => {
-    expect(boot({ stored: "admin" })).toEqual({ firstVisit: "" });
-    expect(boot({ storageThrows: true })).toEqual({ firstVisit: "" });
+    expect(boot({ stored: "admin" })).toEqual({ locked: "", firstVisit: "" });
+    expect(boot({ storageThrows: true })).toEqual({ locked: "", firstVisit: "" });
   });
 });

@@ -14,18 +14,21 @@ function SlideDown(props: TransitionProps & { children: ReactElement }) {
 }
 
 /**
- * Lock screen and role picker: shown after the first-visit boot and from
- * Start → Power. Picking a role unlocks into it; Escape keeps the current role
- * (or the default on a first visit), so no one is ever stuck here.
+ * Lock screen and role picker: shown on every desktop visit (after the boot on
+ * the first one) and from Start → Power. Picking a role unlocks into it; Escape
+ * keeps the current role (or the default on a first visit), so no one is ever
+ * stuck here. `instant` skips the slide-in when it replaces the page-load cover.
  */
 export function LockScreen({
   open,
   current,
+  instant,
   onPick,
   onExited,
 }: {
   open: boolean;
   current: Role | null;
+  instant: boolean;
   onPick: (role: Role) => void;
   onExited: () => void;
 }) {
@@ -40,6 +43,7 @@ export function LockScreen({
       aria-labelledby={titleId}
       aria-describedby={noteId}
       slots={{ transition: SlideDown }}
+      transitionDuration={instant ? { enter: 0, exit: 300 } : undefined}
       slotProps={{ transition: { onExited } }}
     >
       <Box

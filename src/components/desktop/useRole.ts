@@ -25,6 +25,7 @@ export function setRole(role: Role) {
   const root = document.documentElement;
   root.dataset.role = role;
   delete root.dataset.firstVisit;
+  delete root.dataset.locked;
   try {
     localStorage.setItem(ROLE_STORAGE_KEY, role);
   } catch {
@@ -34,5 +35,8 @@ export function setRole(role: Role) {
 }
 
 export const isFirstVisit = () => document.documentElement.dataset.firstVisit !== undefined;
+
+/** True when this page load should start at the lock screen (desktop width). */
+export const isLockedAtLoad = () => document.documentElement.dataset.locked !== undefined;
 
 export const prefersReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
