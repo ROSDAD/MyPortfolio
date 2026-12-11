@@ -12,6 +12,7 @@ import { tokens } from "@/theme/theme";
 import { renderSection } from "@/components/sections";
 import { useWindowManager } from "./WindowManager";
 import { usePointerDrag, type Point } from "./usePointerDrag";
+import { useViewportResize } from "./useViewportResize";
 
 interface Rect extends Point {
   w: number;
@@ -38,6 +39,15 @@ function clamp(p: Point, w: number): Point {
   };
 }
 
+/** After the screen shrinks (tablet rotation, resize), make the whole window fit above the taskbar again. */
+function fitToViewport(r: Rect): Rect {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight - tokens.taskbarHeight;
+  const w = Math.min(r.w, vw);
+  const h = Math.min(r.h, vh - 8);
+  return { w, h, x: Math.min(Math.max(r.x, 0), vw - w), y: Math.min(Math.max(r.y, 0), vh - h) };
+}
+
 export function AppWindow({ app, win, zIndex }: { app: WindowApp; win: WindowState; zIndex: number }) {
   const { dispatch } = useWindowManager();
   const [rect, setRect] = useState<Rect>(() => initialRect(win.slot));
@@ -48,6 +58,8 @@ export function AppWindow({ app, win, zIndex }: { app: WindowApp; win: WindowSta
     () => ({ x: rect.x, y: rect.y }),
     (p) => setRect((r) => ({ ...r, ...clamp(p, r.w) })),
   );
+
+  useViewportResize(() => setRect(fitToViewport));
 
   // Move keyboard focus into the window when it opens or is restored, unless
   // focus is already inside it (e.g. the user clicked straight into a field).
