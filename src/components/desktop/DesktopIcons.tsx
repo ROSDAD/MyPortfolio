@@ -1,11 +1,12 @@
 "use client";
 import { ButtonBase, Typography } from "@mui/material";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { desktopApps, type LinkApp, type WindowApp } from "@/lib/apps";
 import { asset } from "@/lib/asset";
 import { tokens } from "@/theme/theme";
 import { useWindowManager } from "./WindowManager";
 import { usePointerDrag, type Point } from "./usePointerDrag";
+import { useViewportResize } from "./useViewportResize";
 
 const CELL_W = 88;
 const CELL_H = 100;
@@ -81,14 +82,32 @@ function DesktopIcon({
   );
 }
 
+/** Keep a whole icon (image and label) on screen and above the taskbar. */
+function clampIcon(p: Point): Point {
+  return {
+    x: Math.min(Math.max(p.x, 0), window.innerWidth - CELL_W),
+    y: Math.min(Math.max(p.y, 0), window.innerHeight - tokens.taskbarHeight - CELL_H),
+  };
+}
+
 export function DesktopIcons() {
   const [positions, setPositions] = useState<Point[]>(() => gridLayout(10_000));
+  // Icons the visitor dragged keep their spot; the rest re-flow when the screen changes.
+  const moved = useRef<Set<number>>(new Set());
+
+  const relayout = () => {
+    const grid = gridLayout(window.innerHeight);
+    setPositions((old) => grid.map((g, i) => (moved.current.has(i) && old[i] ? clampIcon(old[i]) : g)));
+  };
 
   useEffect(() => {
-    // Re-flow into columns for the real screen height (client only, after hydration).
+    // Lay out for the real screen height (client only, after hydration).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPositions(gridLayout(window.innerHeight));
   }, []);
+
+  // Rotating a tablet or resizing the browser must not push icons under the taskbar.
+  useViewportResize(relayout);
 
   return (
     <nav aria-label="Desktop">
@@ -97,18 +116,10 @@ export function DesktopIcons() {
           key={app.id}
           app={app}
           position={positions[i] ?? { x: MARGIN, y: MARGIN }}
-          onMove={(p) =>
-            setPositions((old) =>
-              old.map((q, j) =>
-                j === i
-                  ? {
-                      x: Math.min(Math.max(p.x, 0), window.innerWidth - CELL_W),
-                      y: Math.min(Math.max(p.y, 0), window.innerHeight - tokens.taskbarHeight - CELL_H),
-                    }
-                  : q,
-              ),
-            )
-          }
+          onMove={(p) => {
+            moved.current.add(i);
+            setPositions((old) => old.map((q, j) => (j === i ? clampIcon(p) : q)));
+          }}
         />
       ))}
     </nav>
