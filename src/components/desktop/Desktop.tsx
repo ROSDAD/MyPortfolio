@@ -6,7 +6,7 @@ import { windowApps } from "@/lib/apps";
 import { asset } from "@/lib/asset";
 import { CHAT_API_URL } from "@/lib/copilot";
 import { profile } from "@/lib/content";
-import { DEFAULT_ROLE, type Role } from "@/lib/roles";
+import { copilotNudge, DEFAULT_ROLE, type Role } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
 import { BootScreen, LockCover } from "./BootScreen";
 import { DesktopIcons } from "./DesktopIcons";
@@ -24,6 +24,8 @@ const LockScreen = dynamic(loadLockScreen, { ssr: false });
 const CopilotPanel = dynamic(() => import("./CopilotPanel").then((m) => m.CopilotPanel), { ssr: false });
 
 const NUDGE_KEY = "portfolio.copilot.nudged";
+/** Set once the visitor opens the assistant; until then its button pulses. */
+const OPENED_KEY = "portfolio.copilot.opened";
 const NUDGE_DELAY_MS = 1500;
 const NUDGE_SHOW_MS = 12000;
 
@@ -86,15 +88,29 @@ function WindowLayer() {
 
 type Phase = "desktop" | "boot" | "lock";
 
-/** Roshan's Assistant's taskbar button, panel and the once-per-visit nudge for recruiters. */
+/**
+ * Roshan's Assistant's taskbar button and panel. To get noticed: a hint bubble once per
+ * visit, and a pulsing button with a "new" badge until the visitor first opens it.
+ */
 function useCopilot(role: Role | null, onDesktop: boolean) {
   const [open, setOpen] = useState(false);
   // The panel stays mounted after the first open so the conversation survives closing it.
   const [mounted, setMounted] = useState(false);
   const [nudge, setNudge] = useState(false);
+  const [attention, setAttention] = useState(false);
 
   useEffect(() => {
-    if (!CHAT_API_URL || role !== "recruiter" || !onDesktop) return;
+    if (!CHAT_API_URL || !onDesktop) return;
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from storage after mount
+      setAttention(!sessionStorage.getItem(OPENED_KEY));
+    } catch {
+      setAttention(true);
+    }
+  }, [onDesktop]);
+
+  useEffect(() => {
+    if (!CHAT_API_URL || !role || !onDesktop) return;
     try {
       if (sessionStorage.getItem(NUDGE_KEY)) return;
       sessionStorage.setItem(NUDGE_KEY, "1");
@@ -111,11 +127,17 @@ function useCopilot(role: Role | null, onDesktop: boolean) {
 
   const toggle = () => {
     setNudge(false);
+    setAttention(false);
+    try {
+      sessionStorage.setItem(OPENED_KEY, "1");
+    } catch {
+      // Storage blocked: the pulse may come back on the next load.
+    }
     setMounted(true);
     setOpen((o) => !o);
   };
 
-  return { open, mounted, nudge, toggle, close: () => setOpen(false), dismissNudge: () => setNudge(false) };
+  return { open, mounted, nudge, attention, toggle, close: () => setOpen(false), dismissNudge: () => setNudge(false) };
 }
 
 export function Desktop() {
@@ -212,7 +234,13 @@ export function Desktop() {
         onLock={openLock}
         copilot={
           CHAT_API_URL
-            ? { open: copilot.open, onToggle: copilot.toggle, nudge: copilot.nudge, onDismissNudge: copilot.dismissNudge }
+            ? {
+                open: copilot.open,
+                onToggle: copilot.toggle,
+                nudge: copilot.nudge ? copilotNudge[role ?? DEFAULT_ROLE] : null,
+                attention: copilot.attention,
+                onDismissNudge: copilot.dismissNudge,
+              }
             : undefined
         }
       />

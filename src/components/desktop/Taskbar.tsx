@@ -3,7 +3,6 @@ import { Box, ButtonBase, Divider, Stack, Typography } from "@mui/material";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 import { taskbarLinks, windowApps } from "@/lib/apps";
-import { copilotNudge } from "@/lib/roles";
 import { asset } from "@/lib/asset";
 import { focusedWindow } from "@/lib/window-manager";
 import { tokens } from "@/theme/theme";
@@ -22,10 +21,42 @@ const buttonSx = {
 interface CopilotButton {
   open: boolean;
   onToggle: () => void;
-  /** Show the one-time "ask Copilot" hint next to the button. */
-  nudge: boolean;
+  /** The one-time hint to show next to the button, or null. */
+  nudge: string | null;
+  /** Pulse the button and show a "new" badge (until the visitor first opens it). */
+  attention: boolean;
   onDismissNudge: () => void;
 }
+
+// A soft ring that grows and fades behind the assistant's icon; a still glow with reduced motion.
+const pulseSx = {
+  position: "absolute",
+  inset: 4,
+  borderRadius: "50%",
+  background: "radial-gradient(circle, rgba(80,150,255,0.55) 0%, rgba(200,80,220,0.35) 55%, transparent 70%)",
+  animation: "assistantPulse 2.2s ease-out infinite",
+  "@keyframes assistantPulse": {
+    "0%": { transform: "scale(0.7)", opacity: 0.9 },
+    "70%": { transform: "scale(1.5)", opacity: 0 },
+    "100%": { transform: "scale(1.5)", opacity: 0 },
+  },
+  "@media (prefers-reduced-motion: reduce)": { animation: "none", transform: "scale(1.1)", opacity: 0.6 },
+} as const;
+
+const badgeSx = {
+  position: "absolute",
+  top: -2,
+  right: -6,
+  px: 0.5,
+  borderRadius: 999,
+  fontSize: 9,
+  fontWeight: 800,
+  letterSpacing: 0.4,
+  lineHeight: "14px",
+  color: "#fff",
+  background: "linear-gradient(135deg, #2f80ff, #c23ad8)",
+  boxShadow: "0 1px 4px rgba(0,0,0,0.3)",
+} as const;
 
 export function Taskbar({ onLock, copilot }: { onLock: () => void; copilot?: CopilotButton }) {
   const { state, dispatch } = useWindowManager();
@@ -69,12 +100,24 @@ export function Taskbar({ onLock, copilot }: { onLock: () => void; copilot?: Cop
               onClick={copilot.onToggle}
               sx={{ ...buttonSx, bgcolor: copilot.open ? "rgba(255,255,255,0.3)" : undefined }}
             >
-              <img src={asset("/icons/system/microsoft-copilot.svg")} alt="" width={26} height={26} />
+              {copilot.attention && !copilot.open && <Box component="span" aria-hidden="true" sx={pulseSx} />}
+              <img src={asset("/icons/system/microsoft-copilot.svg")} alt="" width={26} height={26} style={{ position: "relative" }} />
+              {copilot.attention && !copilot.open && (
+                <Box component="span" aria-hidden="true" sx={badgeSx}>
+                  NEW
+                </Box>
+              )}
             </ButtonBase>
             {copilot.nudge && !copilot.open && (
               <Box
                 role="status"
                 sx={{
+                  animation: "nudgeIn 420ms cubic-bezier(.2,1.4,.4,1) both",
+                  "@keyframes nudgeIn": {
+                    from: { opacity: 0, transform: "translate(-50%, 10px) scale(0.9)" },
+                    to: { opacity: 1, transform: "translate(-50%, 0) scale(1)" },
+                  },
+                  "@media (prefers-reduced-motion: reduce)": { animation: "none" },
                   position: "absolute",
                   bottom: "calc(100% + 12px)",
                   left: "50%",
@@ -103,7 +146,7 @@ export function Taskbar({ onLock, copilot }: { onLock: () => void; copilot?: Cop
                 }}
               >
                 <ButtonBase onClick={copilot.onToggle} sx={{ fontSize: 14, fontFamily: "inherit" }}>
-                  {copilotNudge}
+                  {copilot.nudge}
                 </ButtonBase>
                 <ButtonBase aria-label="Dismiss" onClick={copilot.onDismissNudge} sx={{ px: 0.75, fontSize: 16, lineHeight: 1 }}>
                   ×
