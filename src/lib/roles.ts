@@ -19,11 +19,14 @@ export const lockScreenNote =
   "I built two versions of this desktop: one for recruiters in a hurry, and one for everyone else. Pick yours, you can switch anytime.";
 
 /**
- * Runs in <head> before first paint. Copies the saved role onto <html data-role>
- * so CSS shows the right wallpaper with no flash, and marks a first desktop visit
- * with <html data-first-visit> so the boot screen covers the page from the start.
- * Storage can be blocked (private mode, policies): then every visit is a first visit.
+ * Runs in <head> before first paint, so nothing flashes:
+ * - <html data-role>: the saved role, which picks the wallpaper in CSS.
+ * - <html data-locked>: every desktop-width visit starts at the lock screen; CSS
+ *   shows a lock-screen cover until the real lock screen has loaded.
+ * - <html data-first-visit>: no saved role yet, so the boot screen plays first.
+ * Phones get none of these. Storage can be blocked (private mode, policies):
+ * then every visit is a first visit.
  */
-export const roleBootScript = `(function(){var d=document.documentElement;try{var r=localStorage.getItem(${JSON.stringify(
+export const roleBootScript = `(function(){var d=document.documentElement,r=null;try{r=localStorage.getItem(${JSON.stringify(
   ROLE_STORAGE_KEY,
-)});if(r==="recruiter"||r==="explorer"){d.dataset.role=r;return}}catch(e){}if(window.matchMedia&&matchMedia("(min-width: 900px)").matches)d.dataset.firstVisit=""})();`;
+)})}catch(e){}var known=r==="recruiter"||r==="explorer";if(known)d.dataset.role=r;if(!(window.matchMedia&&matchMedia("(min-width: 900px)").matches))return;d.dataset.locked="";if(!known)d.dataset.firstVisit=""})();`;

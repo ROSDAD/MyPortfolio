@@ -1,4 +1,5 @@
 import { Box, Typography } from "@mui/material";
+import { asset } from "@/lib/asset";
 import { profile } from "@/lib/content";
 import { initials } from "./ProfileAvatar";
 
@@ -48,5 +49,26 @@ export function BootScreen() {
       </Box>
       <Typography sx={{ position: "absolute", bottom: 32, fontSize: 13, opacity: 0.6 }}>Click or press any key to skip</Typography>
     </Box>
+  );
+}
+
+/**
+ * Stand-in for the lock screen while its code loads: same background, shown by CSS
+ * only while <html data-locked> is set, so the desktop never flashes on page load.
+ */
+export function LockCover() {
+  return (
+    <Box
+      className="lock-cover"
+      aria-hidden="true"
+      sx={{
+        position: "fixed",
+        inset: 0,
+        zIndex: 1240,
+        backgroundImage: `linear-gradient(rgba(0,0,0,0.25), rgba(0,0,0,0.45)), url("${asset("/images/lockscreen.webp")}")`,
+        backgroundSize: "cover",
+        backgroundPosition: "center",
+      }}
+    />
   );
 }

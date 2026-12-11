@@ -72,3 +72,11 @@ html[data-first-visit] .boot-screen {
   0%, 100% { opacity: 0.25; transform: translateY(0); }
   40% { opacity: 1; transform: translateY(-4px); }
 }
+
+/* Page-load lock cover (every desktop visit), until the lock screen takes over. */
+.lock-cover {
+  display: none;
+}
+html[data-locked] .lock-cover {
+  display: block;
+}

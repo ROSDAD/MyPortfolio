@@ -7,11 +7,11 @@ import { asset } from "@/lib/asset";
 import { profile } from "@/lib/content";
 import type { Role } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
-import { BootScreen } from "./BootScreen";
+import { BootScreen, LockCover } from "./BootScreen";
 import { DesktopIcons } from "./DesktopIcons";
 import { RoleSwitcher } from "./RoleSwitcher";
 import { Taskbar } from "./Taskbar";
-import { isFirstVisit, setRole, useRole } from "./useRole";
+import { isFirstVisit, isLockedAtLoad, setRole, useRole } from "./useRole";
 import { useWindowManager, WindowManagerProvider } from "./WindowManager";
 
 // Window frames, the lock screen and the start menu are not needed for first paint:
@@ -85,13 +85,24 @@ export function Desktop() {
   const [phase, setPhase] = useState<Phase>("desktop");
   // The lock screen stays mounted until its exit transition ends, so it can slide away.
   const [lockMounted, setLockMounted] = useState(false);
+  // On page load the lock screen replaces a look-alike cover, so it appears without sliding in.
+  const [instantLock, setInstantLock] = useState(false);
 
-  // First desktop visit (flagged before paint by roleBootScript): boot, then the
-  // role picker. Returning visitors go straight to the desktop in their last role.
-  // Decided after mount so the server HTML (and search engines) see the content.
+  // Every desktop-width visit starts locked (flagged before paint by roleBootScript).
+  // The first visit plays the boot first; later visits open the lock screen with
+  // the last role marked. Decided after mount so the server HTML (and search
+  // engines) see the content.
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (isFirstVisit()) setPhase("boot");
+    if (!isLockedAtLoad()) return;
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (isFirstVisit()) {
+      setPhase("boot");
+    } else {
+      setInstantLock(true);
+      setLockMounted(true);
+      setPhase("lock");
+    }
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, []);
 
   useEffect(() => {
@@ -124,6 +135,7 @@ export function Desktop() {
   }, []);
 
   function openLock() {
+    setInstantLock(false);
     setLockMounted(true);
     setPhase("lock");
   }
@@ -158,8 +170,11 @@ export function Desktop() {
         <WindowLayer />
       </Box>
       <Taskbar onLock={openLock} />
+      <LockCover />
       <BootScreen />
-      {lockMounted && <LockScreen open={phase === "lock"} current={role} onPick={pick} onExited={() => setLockMounted(false)} />}
+      {lockMounted && (
+        <LockScreen open={phase === "lock"} current={role} instant={instantLock} onPick={pick} onExited={() => setLockMounted(false)} />
+      )}
     </WindowManagerProvider>
   );
 }
