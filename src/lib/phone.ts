@@ -50,3 +50,9 @@ export function phoneTime(d: Date, locale?: string): string {
 
 /** The phone's own Assistant icon (an original orb); the desktop keeps the Copilot icon. */
 export const PHONE_ASSISTANT_ICON = "/icons/system/assistant-orb.svg";
+
+/** CSS variables for .phone-wallpaper (globals.css), one image per view. */
+export const phoneWallpaperVars = (asset: (path: string) => string) => ({
+  "--phone-wallpaper-explorer": `url("${asset("/images/phone-explorer.webp")}")`,
+  "--phone-wallpaper-recruiter": `url("${asset("/images/phone-recruiter.webp")}")`,
+});

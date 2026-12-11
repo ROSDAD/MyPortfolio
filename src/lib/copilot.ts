@@ -12,9 +12,6 @@ export function chatUrlFrom(contactUrl: string): string {
 export const CHAT_API_URL = process.env.NEXT_PUBLIC_CHAT_API_URL ?? chatUrlFrom(CONTACT_API_URL);
 
 /** Same limits as the Lambda (infra/lambda/chat/validate.ts). */
-/** Set in sessionStorage once the visitor opens the assistant; until then it asks for attention. */
-export const COPILOT_OPENED_KEY = "portfolio.copilot.opened";
-
 export const COPILOT_LIMITS = { message: 1000, historyTurns: 6 } as const;
 
 export type EvidenceKind = "project" | "experience" | "certification";

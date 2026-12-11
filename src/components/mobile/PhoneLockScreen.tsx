@@ -1,10 +1,10 @@
 "use client";
 import LockOutlinedIcon from "@mui/icons-material/LockOutlined";
 import { Box, ButtonBase, Typography } from "@mui/material";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { asset } from "@/lib/asset";
 import { profile } from "@/lib/content";
-import { phoneTime } from "@/lib/phone";
+import { phoneTime, phoneWallpaperVars } from "@/lib/phone";
 import { phoneLockNote, ROLES, roleCopy, type Role } from "@/lib/roles";
 import { ProfileAvatar } from "@/components/desktop/ProfileAvatar";
 import { formatLongDate, useNow } from "@/components/desktop/useNow";
@@ -57,7 +57,8 @@ export function PhoneLockScreen() {
 
   return (
     <Box
-      className="phone-lock"
+      className="phone-lock phone-wallpaper"
+      style={phoneWallpaperVars(asset) as CSSProperties}
       role="dialog"
       aria-modal="true"
       aria-labelledby="phone-lock-title"
@@ -72,10 +73,6 @@ export function PhoneLockScreen() {
         pt: "max(28px, env(safe-area-inset-top))",
         pb: "max(14px, env(safe-area-inset-bottom))",
         color: "#fff",
-        backgroundColor: "#0b1020",
-        backgroundImage: `linear-gradient(rgba(0,0,0,0.15), rgba(0,0,0,0.5)), url("${asset("/images/lockscreen.webp")}")`,
-        backgroundSize: "cover",
-        backgroundPosition: "center",
         textShadow: "0 1px 6px rgba(0,0,0,0.35)",
         transform: unlocking ? "translateY(-100%)" : "none",
         opacity: unlocking ? 0.6 : 1,

@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { windowApps, WINDOW_APP_IDS, type AppId } from "@/lib/apps";
 import { asset } from "@/lib/asset";
-import { CHAT_API_URL, COPILOT_OPENED_KEY } from "@/lib/copilot";
+import { CHAT_API_URL } from "@/lib/copilot";
 import { isPhoneApp, phoneTarget, type PhoneScreen } from "@/lib/phone";
 import { copilotNudge, DEFAULT_ROLE } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
@@ -186,7 +186,8 @@ export function MobileLayout() {
   const locked = usePhoneLocked();
   const { stack, open, back, clearFilter } = usePhoneApps();
   const [assistantMounted, setAssistantMounted] = useState(false);
-  const [attention, setAttention] = useState(false);
+  // The dock badge: on every page load, until the visitor opens the Assistant.
+  const [attention, setAttention] = useState(true);
   const [nudge, setNudge] = useState(false);
 
   useEffect(() => {
@@ -200,27 +201,12 @@ export function MobileLayout() {
     };
   }, [locked]);
 
-  useEffect(() => {
-    if (!CHAT_API_URL) return;
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from storage after mount
-      setAttention(!sessionStorage.getItem(COPILOT_OPENED_KEY));
-    } catch {
-      setAttention(true);
-    }
-  }, []);
-
   const openScreen = useCallback(
     (screen: PhoneScreen) => {
       if (screen.app === "assistant") {
         setAssistantMounted(true);
         setNudge(false);
         setAttention(false);
-        try {
-          sessionStorage.setItem(COPILOT_OPENED_KEY, "1");
-        } catch {
-          // Storage blocked: the badge may come back on the next load.
-        }
       }
       open(screen);
     },

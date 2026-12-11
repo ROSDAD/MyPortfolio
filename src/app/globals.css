@@ -92,3 +92,15 @@ html[data-phone-lock] .phone-lock {
 html[data-phone-lock] body {
   overflow: hidden;
 }
+/* Phone wallpaper (lock and home screens): original soft colour fields, one per
+   view, picked by <html data-role> like the desktop's. Explorer until a view is picked. */
+.phone-wallpaper {
+  background-color: #12082e;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.28)), var(--phone-wallpaper-explorer);
+  background-size: cover;
+  background-position: center;
+}
+html[data-role="recruiter"] .phone-wallpaper {
+  background-color: #0c1a33;
+  background-image: linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.28)), var(--phone-wallpaper-recruiter);
+}
