@@ -143,13 +143,12 @@ export function SkillsSection({ highlight }: { highlight?: string }) {
   const [open, setOpen] = useState<{ el: HTMLElement; skill: Skill } | null>(null);
   return (
     <>
-      <Typography sx={{ mb: 2, fontSize: 14, color: "rgba(255,255,255,0.75)" }}>The number on each skill counts the projects, jobs and certifications that prove it. Click a skill to see them.</Typography>
+      <Typography sx={{ mb: 2, fontSize: 14, color: "rgba(255,255,255,0.75)", textAlign: "center" }}>The number on each skill counts the projects, jobs and certifications that prove it. Click a skill to see them.</Typography>
       <Box
         sx={{
           display: "grid",
           gap: 3,
-          // Sized from the space the grid has (a window is narrower than the screen), not the viewport.
-          gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))",
+          gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(5, 1fr)" },
         }}
       >
         {skillCategories.map((cat) => (
