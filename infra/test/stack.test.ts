@@ -14,6 +14,7 @@ const config: PortfolioConfig = {
   githubRepo: "owner/repo",
   githubEnvironment: "aws-production",
   turnstileSecretParam: "/portfolio/turnstile-secret",
+  chatEnabled: true,
   chatModelId: "us.anthropic.claude-haiku-4-5-20251001-v1:0",
   chatMonthlyBudgetUsd: 5,
   chatPrices: { inputUsdPerMTok: 1, outputUsdPerMTok: 5 },
@@ -107,7 +108,7 @@ describe("PortfolioStack", () => {
     t.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: "POST /chat" });
     t.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: "POST /contact" });
     t.hasResourceProperties("AWS::Lambda::Function", {
-      Environment: { Variables: Match.objectLike({ MODEL_ID: "us.anthropic.claude-haiku-4-5-20251001-v1:0", MONTHLY_BUDGET_USD: "5" }) },
+      Environment: { Variables: Match.objectLike({ CHAT_ENABLED: "true", MODEL_ID: "us.anthropic.claude-haiku-4-5-20251001-v1:0", MONTHLY_BUDGET_USD: "5" }) },
     });
     t.hasResourceProperties("AWS::Events::Rule", { ScheduleExpression: "cron(0 13 * * ? *)" });
     t.hasResourceProperties("AWS::DynamoDB::GlobalTable", {

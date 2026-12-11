@@ -16,6 +16,7 @@ const config: PortfolioConfig = {
   githubRepo: ctx("githubRepo"),
   githubEnvironment: ctx("githubEnvironment"),
   turnstileSecretParam: ctx("turnstileSecretParam"),
+  chatEnabled: String(ctx("chatEnabled")) === "true",
   chatModelId: ctx("chatModelId"),
   chatMonthlyBudgetUsd: Number(ctx("chatMonthlyBudgetUsd")),
   chatPrices: ctx("chatPrices"),

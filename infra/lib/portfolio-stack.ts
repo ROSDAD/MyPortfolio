@@ -44,6 +44,8 @@ export interface PortfolioConfig {
   githubEnvironment: string;
   /** SSM SecureString holding the Turnstile secret (created by hand, never in code). */
   turnstileSecretParam: string;
+  /** Whether Copilot answers. Off until Bedrock model access is granted; the panel still opens. */
+  chatEnabled: boolean;
   /** Bedrock model or inference profile id for Roshan Copilot. */
   chatModelId: string;
   /** Copilot's own monthly spending cap; at the cap it replies with a "demo limit" message. */
@@ -162,6 +164,7 @@ export class PortfolioStack extends Stack {
         removalPolicy: RemovalPolicy.DESTROY,
       }),
       environment: {
+        CHAT_ENABLED: String(cfg.chatEnabled),
         TABLE_NAME: table.tableName,
         LOG_TABLE_NAME: chatLogs.tableName,
         MODEL_ID: cfg.chatModelId,

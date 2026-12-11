@@ -11,6 +11,8 @@ import { cleanReply, replyTool, systemBlocks, type Reply } from "./prompt";
 import { validateChat } from "./validate";
 
 const env = {
+  /** Off until Bedrock model access is granted: the panel works, questions get OFFLINE_MESSAGE. */
+  enabled: process.env.CHAT_ENABLED === "true",
   limitsTable: process.env.TABLE_NAME!,
   logTable: process.env.LOG_TABLE_NAME!,
   modelId: process.env.MODEL_ID!,
@@ -26,6 +28,9 @@ const bedrock = new BedrockRuntimeClient({ maxAttempts: 3, retryMode: "adaptive"
 
 const BUDGET_MESSAGE =
   "Roshan Copilot has reached its demo limit for this month. You can still browse every window, or reach Roshan through the Contact window or LinkedIn.";
+
+export const OFFLINE_MESSAGE =
+  "Roshan Copilot isn't switched on yet. Until it is, every window is open to browse, and the Contact window reaches Roshan directly.";
 
 const budgetKey = () => `chat#budget#${monthKey()}`;
 
@@ -71,6 +76,8 @@ async function logExchange(item: { session: string; role: string; question: stri
 }
 
 export async function handler(event: APIGatewayProxyEventV2): Promise<APIGatewayProxyResultV2> {
+  // Checked first, so nothing is counted, logged or sent to Bedrock while switched off.
+  if (!env.enabled) return json(503, { error: OFFLINE_MESSAGE, code: "offline" });
   let body: unknown;
   try {
     body = JSON.parse(event.body ?? "");

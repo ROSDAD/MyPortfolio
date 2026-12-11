@@ -96,8 +96,8 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
   const [messages, setMessages] = useState<CopilotMessage[]>([]);
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
-  /** Set once a daily limit is reached: asking again won't work until tomorrow. */
-  const [closedReason, setClosedReason] = useState<string | null>(null);
+  /** Set when asking again won't help: a daily limit, the monthly cap, or Copilot switched off. */
+  const [closedCode, setClosedCode] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | undefined>();
   const listRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -117,7 +117,7 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
 
   async function ask(text: string) {
     const message = text.trim().slice(0, COPILOT_LIMITS.message);
-    if (!message || busy || closedReason) return;
+    if (!message || busy || closedCode) return;
     const history = messages;
     setMessages((m) => [...m, { from: "visitor", text: message }]);
     setDraft("");
@@ -134,7 +134,7 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
       if ((e as Error).name === "AbortError") return;
       const err = e instanceof CopilotError ? e : new CopilotError("Something went wrong. Please try again.", 0);
       setMessages((m) => [...m, { from: "notice", text: err.message }]);
-      if (err.code) setClosedReason(err.message);
+      if (err.code) setClosedCode(err.code);
     } finally {
       setBusy(false);
       pending.current = null;
@@ -236,14 +236,14 @@ export function CopilotPanel({ open, role, onClose }: { open: boolean; role: Rol
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={closedReason ? "No more questions today" : "Ask about Roshan…"}
-            disabled={Boolean(closedReason)}
+            placeholder={closedCode === "offline" ? "Copilot isn't switched on yet" : closedCode ? "No more questions for now" : "Ask about Roshan…"}
+            disabled={Boolean(closedCode)}
             multiline
             maxRows={4}
             slotProps={{ input: { maxLength: COPILOT_LIMITS.message, "aria-label": "Your question" } }}
             sx={{ flex: 1, color: "#fff", fontSize: 14, py: 0.75 }}
           />
-          <IconButton type="submit" aria-label="Send" disabled={busy || !draft.trim() || Boolean(closedReason)} sx={{ color: tokens.accent }}>
+          <IconButton type="submit" aria-label="Send" disabled={busy || !draft.trim() || Boolean(closedCode)} sx={{ color: tokens.accent }}>
             <SendIcon fontSize="small" />
           </IconButton>
         </Stack>

@@ -130,3 +130,13 @@ describe("formatDigest", () => {
     expect(text).toContain("$0.0045");
   });
 });
+
+describe("handler while switched off", () => {
+  it("answers with the offline notice before counting, logging or calling Bedrock", async () => {
+    delete process.env.CHAT_ENABLED;
+    const { handler, OFFLINE_MESSAGE } = await import("../lambda/chat/index");
+    const res = (await handler({ body: "not even json" } as never)) as { statusCode: number; body: string };
+    expect(res.statusCode).toBe(503);
+    expect(JSON.parse(res.body)).toEqual({ error: OFFLINE_MESSAGE, code: "offline" });
+  });
+});
