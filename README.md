@@ -1,34 +1,45 @@
-This is a [Next.js](https://nextjs.org/) project bootstrapped with [`create-next-app`](https://github.com/vercel/next.js/tree/canary/packages/create-next-app).
+# Roshan Dadlani — Portfolio
 
-## Getting Started
+A portfolio you explore like a Windows desktop: Education, Skills, Projects, Experience, Certifications, Activities and Contact open as windows. Phones and small tablets get a stacked, readable layout with the same content.
 
-First, run the development server:
+Live: https://www.roshandadlani.com (rosdad.github.io/MyPortfolio redirects there)
+
+## Run it
+
+Requires Node.js 24 (see `.nvmrc`).
 
 ```bash
-npm run dev
-# or
-yarn dev
+npm ci
+npm run dev        # http://localhost:3000
+npm run check      # lint + typecheck + unit tests + production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`npm run build` writes the static site to `out/`, and `npm run preview` serves it. The site is served from the root of its domain, so no base path is needed. If it is ever served from a subpath again, set `NEXT_PUBLIC_BASE_PATH` (e.g. `/MyPortfolio`) at build time; the Pages workflow reads it from the Pages settings automatically. On Windows Git Bash, prefix such a command with `MSYS_NO_PATHCONV=1`, or Git Bash rewrites `/MyPortfolio` into a Windows path.
 
-You can start editing the page by modifying `pages/index.js`. The page auto-updates as you edit the file.
+## Changing content
 
-[API routes](https://nextjs.org/docs/api-routes/introduction) can be accessed on [http://localhost:3000/api/hello](http://localhost:3000/api/hello). This endpoint can be edited in `pages/api/hello.js`.
+All career content lives in [`content/`](content/) as JSON: profile, education, experience, projects, skills, certifications, activities and the Copilot FAQ. The desktop windows, the mobile layout and (from Phase 4) Roshan Copilot all read these files, so one edit updates everything. `npm test` checks the files: unique ids, valid dates, existing images, and that every skill's evidence points at a real project, job or certification.
 
-The `pages/api` directory is mapped to `/api/*`. Files in this directory are treated as [API routes](https://nextjs.org/docs/api-routes/introduction) instead of React pages.
+Images: put originals in `assets-src/`, then run `npm run images` to write web-sized WebP files into `public/`.
 
-## Learn More
+## How it's built
 
-To learn more about Next.js, take a look at the following resources:
+| Path | What |
+|---|---|
+| `src/app/` | Next.js App Router: layout, page, metadata, robots, sitemap |
+| `src/components/desktop/` | Desktop shell: icons, windows, taskbar, start menu, lock screen |
+| `src/components/sections/` | One component per window's content, shared by desktop and mobile |
+| `src/components/mobile/` | Stacked layout below 900 px |
+| `src/lib/window-manager.ts` | Pure reducer that owns every window's state (open, focus, minimize, maximize, filter, highlight) |
+| `src/lib/desktop-actions.ts` | Validated allowlist of actions that may drive the desktop (Copilot's entry point) |
+| `src/lib/content.ts` | Typed access to `content/` |
+| `tests/` | Vitest unit tests |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The site is a fully static export (`output: "export"`). The URL subpath comes from `NEXT_PUBLIC_BASE_PATH`, and every file in `public/` is referenced through `asset()` so the subpath is never forgotten.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js/) - your feedback and contributions are welcome!
+## Deployment
 
-## Deploy on Vercel
+- **CI** (`.github/workflows/ci.yml`) runs lint, typecheck, tests and a build on every pull request.
+- **GitHub Pages** (`.github/workflows/pages.yml`) deploys `master`. This is interim: Phase 2 moves hosting to AWS (S3 + CloudFront).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/deployment) for more details.
+The rebuild plan and its phases are tracked in `docs/`.

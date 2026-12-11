@@ -1,24 +1,19 @@
-# Phase 0: why deployment is broken
+# Phase 0: why deployment stopped
 
 Investigated 10 December 2026 from the repo, the public GitHub API and the live site.
 
 ## The short version
 
-1. **The live site has been broken for visitors since at least December 2024. It deploys "successfully" but renders without any styling or interactivity.**
+1. **The live site works.** It is served at https://www.roshandadlani.com, and rosdad.github.io/MyPortfolio redirects there. (Corrected 10 Dec 2026, see Finding 1.)
 2. **Every push since December 2024 has failed to deploy at all**, so the Feb and Mar 2025 content edits never went live.
 
-## Finding 1: the live site cannot load its own files (verified)
+## Finding 1 (corrected): the live site works, from a custom domain
 
-The page at https://rosdad.github.io/MyPortfolio/ returns HTTP 200, but its HTML asks for its scripts and CSS at the site root:
+The first version of this document said the live site was blank, because its HTML asks for `/_next/...` at the site root and `https://rosdad.github.io/_next/...` returns 404. **That was wrong.** rosdad.github.io/MyPortfolio answers with a 301 redirect to **https://www.roshandadlani.com**, and at the root of that domain `/_next/...` is the correct path. Loaded in a real browser (10 Dec 2026), the site renders its lock screen and desktop with zero failed requests.
 
-| Request | Result |
-|---|---|
-| `https://rosdad.github.io/_next/static/chunks/main-eab312c0bf2a7270.js` (what the HTML asks for) | **404** |
-| `https://rosdad.github.io/MyPortfolio/_next/static/chunks/main-eab312c0bf2a7270.js` (where the file actually is) | 200 |
+**Background (from Roshan):** when the site was served from the `/MyPortfolio` subpath, the deployed site was blank without `basePath`, and with `basePath` hard-coded, local `npm run dev` was blank instead. Serving from the custom domain's root removed the need for `basePath`, which is why it is commented out in `next.config.js`.
 
-The visitor sees only the server-rendered text ("Hi! You're Now Signed In As Roshan Dadlani…"). The desktop, the windows and the styling never load.
-
-**Cause:** the site is served from the `/MyPortfolio` subpath, but the build has no `basePath`. In `next.config.js`, the `basePath: '/MyPortfolio'` block is commented out. The workflow's `actions/configure-pages` step (`static_site_generator: next`) tries to inject `basePath` automatically. It evidently doesn't work here, most likely because the config is wrapped in `withPlugins(...)` from `next-compose-plugins`, a shape the injector doesn't recognise.
+**Phase 1 removes the trade-off:** the base path is an environment variable set only at deploy time, from the Pages settings (empty for the custom domain), so local and deployed builds both work.
 
 ## Finding 2: deploys stopped after 6 December 2024 (verified timeline, likely cause)
 
@@ -32,7 +27,7 @@ From the GitHub deployments API (`github-pages` environment):
 | 2025-03-05 | `66b84bc`, `ad33ae7`, `1587088` (experience edits) | no deployment |
 | 2025-03-05 | `d7b61c9`, `9073977` "yaml changed" | no deployment |
 
-So the live site does **not** include the Feb 2025 resume link change or the Mar 2025 experience edits (the co-founder dates and the removal of the two older internships).
+So the live site does **not** include the Mar 2025 experience edits. Verified in its JavaScript on 10 Dec 2026: it still shows "Co-Founder, Hiring Manager", "Dec 2020 – Mar 2023" and both older internships. (The Feb 2025 resume commit kept the same Google Drive file, so the live resume link is current.)
 
 - **Likely cause of the Feb 2025 failure:** GitHub retired `actions/upload-artifact@v3` on 30 Jan 2025, and that retirement also broke `actions/upload-pages-artifact@v1/v2`, which depend on it. Workflows still on those versions started failing automatically. The "yaml changed" commits bumped the actions to current majors, which fits that diagnosis.
 - **Why it still fails after the bump:** not determined. The public API reports **zero workflow runs** for this repo (the run history appears to have been deleted), so there is no log to read. Remaining suspects: Node 16 on current runners, `npm ci` peer-dependency conflicts, and `next export` with this config. A local build could not be tried: Node.js is not installed on this machine.
@@ -48,7 +43,7 @@ So the live site does **not** include the Feb 2025 resume link change or the Mar
 
 ## What this means for the plan
 
-The fix for Finding 1 (set `basePath`/`assetPrefix` or serve from a root domain) and a fresh, modern workflow both land in Phase 1–2. No stopgap is needed unless a working site is wanted before then. A stopgap would take about an hour: set `basePath` in `next.config.js` and run the workflow manually.
+No stopgap is needed: the site is up. Merging Phase 1 into `master` deploys through the new workflow and publishes the 2025 experience edits.
 
 ## Snapshot
 
