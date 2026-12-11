@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useState, type CSSProperties } from "react";
 import { windowApps } from "@/lib/apps";
 import { asset } from "@/lib/asset";
-import { CHAT_API_URL, COPILOT_OPENED_KEY } from "@/lib/copilot";
+import { CHAT_API_URL } from "@/lib/copilot";
 import { profile } from "@/lib/content";
 import { copilotNudge, DEFAULT_ROLE, type Role } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
@@ -94,17 +94,8 @@ function useCopilot(role: Role | null, onDesktop: boolean) {
   // The panel stays mounted after the first open so the conversation survives closing it.
   const [mounted, setMounted] = useState(false);
   const [nudge, setNudge] = useState(false);
-  const [attention, setAttention] = useState(false);
-
-  useEffect(() => {
-    if (!CHAT_API_URL || !onDesktop) return;
-    try {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- read once from storage after mount
-      setAttention(!sessionStorage.getItem(COPILOT_OPENED_KEY));
-    } catch {
-      setAttention(true);
-    }
-  }, [onDesktop]);
+  // On every page load, until the visitor opens it.
+  const [attention, setAttention] = useState(true);
 
   useEffect(() => {
     if (!CHAT_API_URL || !role || !onDesktop) return;
@@ -119,11 +110,6 @@ function useCopilot(role: Role | null, onDesktop: boolean) {
   const toggle = () => {
     setNudge(false);
     setAttention(false);
-    try {
-      sessionStorage.setItem(COPILOT_OPENED_KEY, "1");
-    } catch {
-      // Storage blocked: the pulse may come back on the next load.
-    }
     setMounted(true);
     setOpen((o) => !o);
   };

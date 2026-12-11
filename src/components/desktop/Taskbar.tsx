@@ -23,7 +23,7 @@ interface CopilotButton {
   onToggle: () => void;
   /** The one-time hint to show next to the button, or null. */
   nudge: string | null;
-  /** Pulse the button and show a "new" badge (until the visitor first opens it). */
+  /** Pulse the button and show a red "1" (on every page load, until the visitor opens it). */
   attention: boolean;
   onDismissNudge: () => void;
 }
@@ -43,19 +43,24 @@ const pulseSx = {
   "@media (prefers-reduced-motion: reduce)": { animation: "none", transform: "scale(1.1)", opacity: 0.6 },
 } as const;
 
+/** A red notification count, as on the phone's dock icon. */
 const badgeSx = {
   position: "absolute",
-  top: -2,
-  right: -6,
-  px: 0.5,
+  top: -1,
+  right: -3,
+  minWidth: 16,
+  height: 16,
+  px: "3px",
   borderRadius: 999,
-  fontSize: 9,
-  fontWeight: 800,
-  letterSpacing: 0.4,
-  lineHeight: "14px",
+  display: "grid",
+  placeItems: "center",
+  fontSize: 10,
+  fontWeight: 700,
+  lineHeight: 1,
   color: "#fff",
-  background: "linear-gradient(135deg, #2f80ff, #c23ad8)",
-  boxShadow: "0 1px 4px rgba(0,0,0,0.3)",
+  bgcolor: "#e81123",
+  border: "1.5px solid rgba(255,255,255,0.9)",
+  boxShadow: "0 1px 4px rgba(0,0,0,0.35)",
 } as const;
 
 export function Taskbar({ onLock, copilot }: { onLock: () => void; copilot?: CopilotButton }) {
@@ -95,7 +100,7 @@ export function Taskbar({ onLock, copilot }: { onLock: () => void; copilot?: Cop
         {copilot && (
           <Box sx={{ position: "relative" }}>
             <ButtonBase
-              aria-label="Roshan's Assistant"
+              aria-label={copilot.attention && !copilot.open ? "Roshan's Assistant, new" : "Roshan's Assistant"}
               aria-expanded={copilot.open}
               onClick={copilot.onToggle}
               sx={{ ...buttonSx, bgcolor: copilot.open ? "rgba(255,255,255,0.3)" : undefined }}
@@ -104,7 +109,7 @@ export function Taskbar({ onLock, copilot }: { onLock: () => void; copilot?: Cop
               <img src={asset("/icons/system/microsoft-copilot.svg")} alt="" width={26} height={26} style={{ position: "relative" }} />
               {copilot.attention && !copilot.open && (
                 <Box component="span" aria-hidden="true" sx={badgeSx}>
-                  NEW
+                  1
                 </Box>
               )}
             </ButtonBase>
