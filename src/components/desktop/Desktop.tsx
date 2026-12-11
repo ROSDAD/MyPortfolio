@@ -138,7 +138,12 @@ export function Desktop() {
       <Box
         component="main"
         className="desktop-wallpaper"
-        style={{ "--wallpaper-explorer": `url("${asset("/images/desktop-bg.webp")}")` } as CSSProperties}
+        style={
+          {
+            "--wallpaper-explorer": `url("${asset("/images/desktop-bg.webp")}")`,
+            "--wallpaper-recruiter": `url("${asset("/images/recruiter-bg.svg")}")`,
+          } as CSSProperties
+        }
         sx={{
           position: "fixed",
           inset: 0,
