@@ -31,6 +31,32 @@
     "listedOnSite": true
   },
   {
+    "id": "pharmacutiecal",
+    "title": "PharmaCutieCal",
+    "context": "Winner, TFC Civic Tech Hackathon",
+    "image": null,
+    "stack": ["React.js", "JavaScript", "Flask", "Python", "MongoDB"],
+    "problem": null,
+    "built": "A healthcare platform that gives personalized medication insights drawn from 61,102 drug–side effect associations.",
+    "outcome": "Won the TFC Civic Tech Hackathon.",
+    "links": [
+      { "type": "code", "label": "GitHub", "url": "https://github.com/TFC-Civic-Tech-Hackathon/drug-effects-predictor" },
+      { "type": "demo", "label": "Devpost", "url": "https://devpost.com/software/pharmacutiecal" }
+    ],
+    "listedOnSite": true
+  },
+  {
+    "id": "quickshare-socketshare",
+    "title": "QuickShare & SocketShare",
+    "image": null,
+    "stack": ["Go", "JavaScript", "WebSocket", "WebRTC", "Distributed File Sharing"],
+    "problem": null,
+    "built": "Two real-time file-sharing apps. SocketShare sends files over WebSocket through a Go relay server for reliable, ordered delivery; QuickShare uses WebRTC to share files peer to peer, without relying on a relay server.",
+    "outcome": "SocketShare shared 500 MB among 3 users in under 47 seconds.",
+    "links": [{ "type": "video", "label": "Demo", "url": "https://youtu.be/BTKFaxpgp68" }],
+    "listedOnSite": true
+  },
+  {
     "id": "practo-clone",
     "title": "Practo Clone",
     "image": "/projects/practo.webp",
