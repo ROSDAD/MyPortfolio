@@ -48,6 +48,9 @@ const cardSx = {
 /** "Roshan's OS": the desktop, named after its owner. */
 const osName = `${profile.name.split(/\s+/)[0]}'s OS`;
 
+/** Both views' welcome cards share one style. */
+const welcomeSx = { ...cardSx, borderRadius: "24px", fontWeight: 500, fontSize: 18, lineHeight: 1.5 } as const;
+
 function CreatedWith({ fontSize }: { fontSize: number }) {
   return (
     <span style={{ fontSize }}>
@@ -59,17 +62,16 @@ function CreatedWith({ fontSize }: { fontSize: number }) {
 function WelcomeCard() {
   return (
     <>
-      <Box data-for-role="explorer" sx={{ ...cardSx, fontFamily: "Merriweather, Georgia, serif", fontWeight: 700, fontSize: 22 }}>
-        <p style={{ margin: 0 }}>
-          Hi! You&apos;re Now Signed In As <u style={{ fontSize: 25 }}>Explorer</u> <br />
-          On {osName}. <br />
-          Feel Free To Roam Around! <span aria-hidden="true">😄</span>
-          <br />
-          <br />
-          <CreatedWith fontSize={15} />
+      <Box data-for-role="explorer" sx={welcomeSx}>
+        <p style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Hi! You&apos;re signed in as Explorer on {osName}.</p>
+        <p style={{ margin: "8px 0 0" }}>
+          Feel free to roam around! <span aria-hidden="true">😄</span>
+        </p>
+        <p style={{ margin: "12px 0 0" }}>
+          <CreatedWith fontSize={14} />
         </p>
       </Box>
-      <Box data-for-role="recruiter" sx={{ ...cardSx, borderRadius: "24px", fontWeight: 500, fontSize: 18, lineHeight: 1.5 }}>
+      <Box data-for-role="recruiter" sx={welcomeSx}>
         <p style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Welcome! You&apos;re signed in as Recruiter on {osName}.</p>
         <p style={{ margin: "8px 0 0" }}>
           Experience, Projects and Skills are on the desktop. The résumé and contact links are in the Start menu.
