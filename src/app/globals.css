@@ -81,6 +81,30 @@ html[data-locked] .lock-cover {
   display: block;
 }
 
+/* Which layout: the desktop, or the iOS-style phone layout below 900px wide and on
+   any touch screen held in portrait (an iPad upright, even when Safari reports a
+   desktop-wide window). <html data-touch> is set by roleBootScript. Rotating the
+   device switches layouts live. */
+.layout-phone {
+  display: none;
+}
+@media (max-width: 899.98px) {
+  .layout-desktop {
+    display: none;
+  }
+  .layout-phone {
+    display: block;
+  }
+}
+@media (orientation: portrait) {
+  html[data-touch] .layout-desktop {
+    display: none;
+  }
+  html[data-touch] .layout-phone {
+    display: block;
+  }
+}
+
 /* Phone lock screen (every phone visit): in the server HTML, shown while
    <html data-phone-lock> is set by roleBootScript, until a view is picked. */
 .phone-lock {

@@ -3,16 +3,17 @@ import { Desktop } from "@/components/desktop/Desktop";
 import { MobileLayout } from "@/components/mobile/MobileLayout";
 
 /**
- * Both layouts are pre-rendered; CSS picks one by screen width, so there is no
- * layout flash and search engines always get the full content as plain HTML.
+ * Both layouts are pre-rendered; CSS picks one (globals.css: below 900px wide, or a
+ * touch screen in portrait, gets the phone layout), so there is no layout flash and
+ * search engines always get the full content as plain HTML.
  */
 export default function Home() {
   return (
     <>
-      <Box sx={{ display: { xs: "none", md: "block" } }}>
+      <Box className="layout-desktop">
         <Desktop />
       </Box>
-      <Box sx={{ display: { xs: "block", md: "none" } }}>
+      <Box className="layout-phone">
         <MobileLayout />
       </Box>
     </>

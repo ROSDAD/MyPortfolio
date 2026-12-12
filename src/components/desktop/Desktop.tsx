@@ -28,12 +28,35 @@ const NUDGE_SHOW_MS = 12000;
 
 const BOOT_MS = 1200;
 
-const cardSx = {
+/**
+ * The column the welcome card floats in: the right edge, from the top down to just
+ * above the taskbar. Clicks pass through to the desktop except on the card itself.
+ */
+const welcomeColumnSx = {
   position: "absolute",
   right: 24,
-  top: "50vh",
+  top: 0,
+  bottom: tokens.taskbarHeight + 24,
   width: "30vw",
   minWidth: 300,
+  maxWidth: "calc(100vw - 48px)",
+  display: "flex",
+  flexDirection: "column",
+  pointerEvents: "none",
+} as const;
+
+/**
+ * Above the card: half the screen when there is room. It gives way first on short
+ * screens (an iPad on its side), so the card moves up instead of going under the
+ * taskbar; only if the card still does not fit does it scroll inside itself.
+ */
+const welcomeSpacerSx = { flex: "0 1000 50vh", minHeight: 64 } as const;
+
+const cardSx = {
+  flex: "0 1 auto",
+  minHeight: 0,
+  overflowY: "auto",
+  pointerEvents: "auto",
   p: 3,
   borderRadius: "50px",
   bgcolor: "rgba(0,0,0,0.25)",
@@ -61,7 +84,8 @@ function CreatedWith({ fontSize }: { fontSize: number }) {
 
 function WelcomeCard() {
   return (
-    <>
+    <Box sx={welcomeColumnSx}>
+      <Box sx={welcomeSpacerSx} />
       <Box data-for-role="explorer" sx={welcomeSx}>
         <p style={{ margin: 0, fontSize: 24, fontWeight: 600 }}>Hi! You&apos;re signed in as Explorer on {osName}.</p>
         <p style={{ margin: "8px 0 0" }}>
@@ -80,7 +104,7 @@ function WelcomeCard() {
           <CreatedWith fontSize={14} />
         </p>
       </Box>
-    </>
+    </Box>
   );
 }
 
