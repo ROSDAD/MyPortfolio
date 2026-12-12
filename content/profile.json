@@ -9,7 +9,7 @@
   "greeting": "Hi! You're Now Signed In As Roshan Dadlani. Feel Free To Roam Around!",
   "contact": {
     "email": "dadlani.r@northeastern.edu",
-    "emailNote": "University address from the Contact window. Graduated May 2024 - confirm it still receives mail.",
+    "emailNote": "University address from the Contact window. Graduated Aug 2024 - confirm it still receives mail.",
     "contactFormProvider": "emailjs (to be replaced by Lambda + SES in Phase 2)"
   },
   "resume": {

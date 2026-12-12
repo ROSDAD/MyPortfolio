@@ -5,7 +5,7 @@
     "location": "Boston, MA",
     "degree": "Master of Science in Information Systems",
     "start": "2022-09",
-    "end": "2024-05",
+    "end": "2024-08",
     "gpa": { "value": 3.8, "scale": 4.0 },
     "coursework": [
       "Data Science",
