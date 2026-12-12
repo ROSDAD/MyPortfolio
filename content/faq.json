@@ -2,7 +2,7 @@
   "$note": "Copilot FAQ. Every answer must be written by Roshan in his own words. Copilot treats answer: null as 'I don't have that information' and offers the contact route instead. Do not fill these with guesses.",
   "items": [
     { "id": "target-roles", "question": "What roles is Roshan targeting?", "answer": "mostly software developer, Full stack developer. Looking for a senior position. I am currently at a L4 position." },
-    { "id": "current-status", "question": "What is Roshan doing now? (The site's experience ends Dec 2023 and the degree ended May 2024.)", "answer": " I am currently working as a full stack engineer at Fidelity Investments under Asset Management" },
+    { "id": "current-status", "question": "What is Roshan doing now? (The site's experience ends Dec 2023 and the degree ended Aug 2024.)", "answer": " I am currently working as a full stack engineer at Fidelity Investments under Asset Management" },
     { "id": "availability", "question": "When can Roshan start?", "answer": "Immediate" },
     { "id": "location", "question": "Where is Roshan based, and is he open to relocation or remote work?", "answer": "I currently based in Dallas, TX. But I am open to relocation." },
     { "id": "work-authorization", "question": "What should Copilot say about work authorization? (Leaving this null makes Copilot point to the contact route.)", "answer": "I am currently on F1 STEM OPT and authorized to work in the United States." },
