@@ -54,7 +54,9 @@ export const lockScreenNote =
  * - <html data-locked>: every desktop-width visit starts at the lock screen; CSS
  *   shows a lock-screen cover until the real lock screen has loaded.
  * - <html data-first-visit>: no saved role yet, so the boot screen plays first.
- * - <html data-phone-lock>: phones instead start at the phone lock screen, with no
+ * - <html data-touch>: a touch screen. Held upright (portrait) it gets the phone
+ *   layout at any width: iPad Safari often reports a desktop-wide window.
+ * - <html data-phone-lock>: phones (and touch screens in portrait) instead start at the phone lock screen, with no
  *   boot (the phone layout shows its own lock screen in the server HTML). Its
  *   view buttons ([data-unlock]) work from here until React takes over (it sets
  *   <html data-phone-ready>), so a tap while the page loads, or on a page whose
@@ -64,7 +66,7 @@ export const lockScreenNote =
  */
 export const roleBootScript = `(function(){var d=document.documentElement,k=${JSON.stringify(
   ROLE_STORAGE_KEY,
-)},r=null;try{r=localStorage.getItem(k)}catch(e){}var known=r==="recruiter"||r==="explorer";if(known)d.dataset.role=r;if(!(window.matchMedia&&matchMedia("(min-width: 900px)").matches)){d.dataset.phoneLock="";document.addEventListener("click",function(e){if(d.dataset.phoneReady!==undefined)return;var b=e.target&&e.target.closest&&e.target.closest("[data-unlock]"),v=b&&b.getAttribute("data-unlock");if(v!=="recruiter"&&v!=="explorer")return;d.dataset.role=v;delete d.dataset.phoneLock;try{localStorage.setItem(k,v)}catch(x){}});return}d.dataset.locked="";if(!known)d.dataset.firstVisit=""})();`;
+)},r=null;try{r=localStorage.getItem(k)}catch(e){}var known=r==="recruiter"||r==="explorer";if(known)d.dataset.role=r;var m=window.matchMedia,t=(navigator.maxTouchPoints||0)>1;if(t)d.dataset.touch="";if(!(m&&matchMedia("(min-width: 900px)").matches)||(t&&m&&matchMedia("(orientation: portrait)").matches)){d.dataset.phoneLock="";document.addEventListener("click",function(e){if(d.dataset.phoneReady!==undefined)return;var b=e.target&&e.target.closest&&e.target.closest("[data-unlock]"),v=b&&b.getAttribute("data-unlock");if(v!=="recruiter"&&v!=="explorer")return;d.dataset.role=v;delete d.dataset.phoneLock;try{localStorage.setItem(k,v)}catch(x){}});return}d.dataset.locked="";if(!known)d.dataset.firstVisit=""})();`;
 
 /** The line under Roshan's name in the phone's profile widget. */
 export const phoneWidgetLine: Record<Role, string> = {
