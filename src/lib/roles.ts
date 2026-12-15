@@ -18,8 +18,8 @@ export const roleCopy: Record<Role, { label: string; pitch: string }> = {
 /** Roshan's Assistant's opening line and suggested questions for each view. */
 export const copilotIntro: Record<Role, { greeting: string; phoneGreeting: string; prompts: readonly string[] }> = {
   recruiter: {
-    greeting: "Hi, I'm Roshan's Assistant. Ask me about his experience, skills or fit for your role, and I'll open the right windows as we go.",
-    phoneGreeting: "Hi, I'm Roshan's Assistant. Ask me about his experience, skills or fit for your role, and I'll open the right apps as we go.",
+    greeting: "Hi, I'm Roshan's Assistant. Ask me about his experience, skills or fit for your role, and I'll link you to the right windows as we go.",
+    phoneGreeting: "Hi, I'm Roshan's Assistant. Ask me about his experience, skills or fit for your role, and I'll link you to the right apps as we go.",
     prompts: [
       "Give me a 30-second summary",
       "Is he authorized to work in the US?",
@@ -29,7 +29,7 @@ export const copilotIntro: Record<Role, { greeting: string; phoneGreeting: strin
   },
   explorer: {
     greeting: "Hi, I'm Roshan's Assistant. Ask me anything about Roshan's work and projects, and I'll show you around the desktop.",
-    phoneGreeting: "Hi, I'm Roshan's Assistant. Ask me anything about Roshan's work and projects, and I'll open the right apps as we go.",
+    phoneGreeting: "Hi, I'm Roshan's Assistant. Ask me anything about Roshan's work and projects, and I'll link you to the right apps as we go.",
     prompts: [
       "What's his strongest project?",
       "Show me his machine learning work",

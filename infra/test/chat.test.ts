@@ -101,12 +101,21 @@ describe("prompt", () => {
 });
 
 describe("costMicroUsd", () => {
-  it("prices input, output and cache tokens", () => {
-    const p = { input: 1, output: 5 };
+  it("prices input, output and cache tokens (Claude cache rates)", () => {
+    const p = { input: 1, output: 5, cacheWrite: 1.25, cacheRead: 0.1 };
     expect(costMicroUsd({ inputTokens: 1000, outputTokens: 100 }, p)).toBe(1500);
     expect(costMicroUsd({ cacheWriteInputTokens: 8000 }, p)).toBe(10_000);
     expect(costMicroUsd({ cacheReadInputTokens: 8000 }, p)).toBe(800);
     expect(costMicroUsd({}, p)).toBe(0);
+  });
+
+  it("prices Nova's cache: free writes, reads at a quarter of the input price", () => {
+    // Nova 2 Lite: $0.33 in, $2.75 out per million tokens.
+    const p = { input: 0.33, output: 2.75, cacheWrite: 0, cacheRead: 0.25 };
+    expect(costMicroUsd({ cacheWriteInputTokens: 6542 }, p)).toBe(0);
+    expect(costMicroUsd({ cacheReadInputTokens: 8000 }, p)).toBe(660);
+    // A typical cached answer: ~$0.0008.
+    expect(costMicroUsd({ inputTokens: 50, cacheReadInputTokens: 6542, outputTokens: 220 }, p)).toBe(1162);
   });
 });
 

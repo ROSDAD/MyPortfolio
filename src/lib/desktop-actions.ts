@@ -2,7 +2,7 @@
 // Phase 4) may ask the desktop to do. Input is untrusted: every action is
 // validated against the content before it turns into window commands, and
 // nothing here can run code or open an arbitrary URL.
-import { isAppId, type AppId } from "./apps";
+import { isAppId, windowApps, type AppId } from "./apps";
 import { certifications, experience, profile, projects, skills } from "./content";
 import type { WindowCommand } from "./window-manager";
 
@@ -85,4 +85,27 @@ export function resolveDesktopAction(action: DesktopAction): ResolvedAction {
     case "open_evidence":
       return { commands: [{ type: "open", id: EVIDENCE_WINDOW[action.kind], highlight: action.id }] };
   }
+}
+
+/** The link text for an action, shown under an answer: the visitor clicks it to open the window. */
+export function actionLabel(action: DesktopAction): string {
+  switch (action.type) {
+    case "open_app":
+      return action.filter ? `${windowApps[action.app].title}: ${action.filter.tag}` : windowApps[action.app].title;
+    case "filter_projects":
+      return `Projects: ${action.tag}`;
+    case "highlight_skill":
+      return `Skills: ${action.skill}`;
+    case "open_resume":
+      return "Résumé";
+    case "open_evidence":
+      return evidenceLabel(action.kind, action.id);
+  }
+}
+
+/** A project's title, a job's company or a certification's name. */
+export function evidenceLabel(kind: "project" | "experience" | "certification", id: string): string {
+  if (kind === "project") return projects.find((p) => p.id === id)?.title ?? "Project";
+  if (kind === "experience") return experience.find((e) => e.id === id)?.company ?? "Experience";
+  return certifications.find((c) => c.id === id)?.name ?? "Certification";
 }

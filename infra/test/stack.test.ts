@@ -15,9 +15,9 @@ const config: PortfolioConfig = {
   githubEnvironment: "aws-production",
   turnstileSecretParam: "/portfolio/turnstile-secret",
   chatEnabled: true,
-  chatModelId: "us.anthropic.claude-haiku-4-5-20251001-v1:0",
+  chatModelId: "us.amazon.nova-2-lite-v1:0",
   chatMonthlyBudgetUsd: 5,
-  chatPrices: { inputUsdPerMTok: 1, outputUsdPerMTok: 5 },
+  chatPrices: { inputUsdPerMTok: 1, outputUsdPerMTok: 5, cacheWriteMultiplier: 0, cacheReadMultiplier: 0.25 },
 };
 
 function template(overrides: Partial<PortfolioConfig> = {}) {
@@ -95,8 +95,8 @@ describe("PortfolioStack", () => {
     const statement = Match.objectLike({
       Action: "bedrock:InvokeModel",
       Resource: Match.arrayWith([
-        { "Fn::Join": ["", Match.arrayWith([Match.stringLikeRegexp(":inference-profile/us\\.anthropic\\.claude-haiku-4-5-20251001-v1:0$")])] },
-        { "Fn::Join": ["", Match.arrayWith([Match.stringLikeRegexp(":bedrock:\\*::foundation-model/anthropic\\.claude-haiku-4-5-20251001-v1:0$")])] },
+        { "Fn::Join": ["", Match.arrayWith([Match.stringLikeRegexp(":inference-profile/us\\.amazon\\.nova-2-lite-v1:0$")])] },
+        { "Fn::Join": ["", Match.arrayWith([Match.stringLikeRegexp(":bedrock:\\*::foundation-model/amazon\\.nova-2-lite-v1:0$")])] },
       ]),
     });
     t.hasResourceProperties("AWS::IAM::Policy", { PolicyDocument: { Statement: Match.arrayWith([statement]) } });
@@ -108,7 +108,7 @@ describe("PortfolioStack", () => {
     t.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: "POST /chat" });
     t.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: "POST /contact" });
     t.hasResourceProperties("AWS::Lambda::Function", {
-      Environment: { Variables: Match.objectLike({ CHAT_ENABLED: "true", MODEL_ID: "us.anthropic.claude-haiku-4-5-20251001-v1:0", MONTHLY_BUDGET_USD: "5" }) },
+      Environment: { Variables: Match.objectLike({ CHAT_ENABLED: "true", MODEL_ID: "us.amazon.nova-2-lite-v1:0", MONTHLY_BUDGET_USD: "5", CACHE_WRITE_MULTIPLIER: "0", CACHE_READ_MULTIPLIER: "0.25" }) },
     });
     t.hasResourceProperties("AWS::Events::Rule", { ScheduleExpression: "cron(0 13 * * ? *)" });
     t.hasResourceProperties("AWS::DynamoDB::GlobalTable", {

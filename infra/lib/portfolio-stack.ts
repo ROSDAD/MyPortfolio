@@ -50,8 +50,11 @@ export interface PortfolioConfig {
   chatModelId: string;
   /** Copilot's own monthly spending cap; at the cap it replies with a "demo limit" message. */
   chatMonthlyBudgetUsd: number;
-  /** Model prices, used to count spend against the cap. */
-  chatPrices: { inputUsdPerMTok: number; outputUsdPerMTok: number };
+  /**
+   * Model prices, used to count spend against the cap. Cache writes and reads are
+   * multiples of the input price, and differ by model family.
+   */
+  chatPrices: { inputUsdPerMTok: number; outputUsdPerMTok: number; cacheWriteMultiplier: number; cacheReadMultiplier: number };
 }
 
 const here = import.meta.dirname;
@@ -173,6 +176,8 @@ export class PortfolioStack extends Stack {
         MONTHLY_BUDGET_USD: String(cfg.chatMonthlyBudgetUsd),
         INPUT_USD_PER_MTOK: String(cfg.chatPrices.inputUsdPerMTok),
         OUTPUT_USD_PER_MTOK: String(cfg.chatPrices.outputUsdPerMTok),
+        CACHE_WRITE_MULTIPLIER: String(cfg.chatPrices.cacheWriteMultiplier),
+        CACHE_READ_MULTIPLIER: String(cfg.chatPrices.cacheReadMultiplier),
         LOG_RETENTION_DAYS: "90",
       },
       bundling: { minify: true, target: "node24", format: nodejs.OutputFormat.ESM },
