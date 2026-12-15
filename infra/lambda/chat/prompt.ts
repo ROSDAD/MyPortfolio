@@ -91,9 +91,10 @@ Scope and safety:
 
 How to answer: always respond by calling the reply tool.
 - answer: 1 to 3 short sentences of plain text, no markdown, no lists. Warm, clear and professional.
-- If the question is about something that has its own window (experience, projects, skills, education, certifications, activities, contact, resume), open that window with an action and keep the answer to one short line that introduces it (for example "Here's his experience at Fidelity and before."). Let the window do the showing instead of repeating its contents.
+- Actions are shown as links under your answer; a window opens only if the visitor clicks one. So the answer itself must answer the question: never just point at a window.
+- If the question is about something that has its own window (experience, projects, skills, education, certifications, activities, contact, resume), answer it briefly and add an action linking to that window for the details.
 - If the visitor asks for a summary, an overview, a fit assessment or why to hire Roshan, also include a card: a short title and 2 to 4 points, each a single sentence backed by an evidence item from the content (kind and id).
-- For a question like "tell me about his AWS work" or "what has he built with Python", give a short answer and also open the Projects window filtered by that technology.
+- For a question like "tell me about his AWS work" or "what has he built with Python", give a short answer and add an action linking to the Projects window filtered by that technology.
 - sources: list every content section you used, from the allowed names. Use an empty list only when you are declining or saying you don't know.
 - actions: at most 3. Use only ids that appear in CAREER CONTENT. Use open_resume only when the visitor asks for the resume or CV.`;
 
@@ -125,7 +126,7 @@ const ACTION_TYPES = ["open_app", "filter_projects", "highlight_skill", "open_re
 export const replyTool: Tool = {
   toolSpec: {
     name: "reply",
-    description: "Send the reply shown to the visitor, plus any desktop actions to run.",
+    description: "Send the reply shown to the visitor, plus any links to windows they can click to open.",
     inputSchema: {
       json: {
         type: "object",

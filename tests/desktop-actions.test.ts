@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseDesktopAction, resolveDesktopAction } from "@/lib/desktop-actions";
+import { actionLabel, parseDesktopAction, resolveDesktopAction } from "@/lib/desktop-actions";
 import { profile } from "@/lib/content";
 
 describe("desktop action allowlist", () => {
@@ -46,5 +46,17 @@ describe("desktop action allowlist", () => {
   it("the resume URL comes from content, never from the action", () => {
     const action = parseDesktopAction({ type: "open_resume", url: "https://evil.example" })!;
     expect(resolveDesktopAction(action).openUrl).toBe(profile.resume.url);
+  });
+});
+
+describe("assistant link labels", () => {
+  it("names the window, filter, skill or evidence item a link opens", () => {
+    expect(actionLabel({ type: "open_app", app: "experience" })).toBe("Experience");
+    expect(actionLabel({ type: "open_app", app: "projects", filter: { tag: "Python" } })).toBe("Projects: Python");
+    expect(actionLabel({ type: "filter_projects", tag: "AWS" })).toBe("Projects: AWS");
+    expect(actionLabel({ type: "highlight_skill", skill: "Kubernetes" })).toBe("Skills: Kubernetes");
+    expect(actionLabel({ type: "open_resume" })).toBe("Résumé");
+    expect(actionLabel({ type: "open_evidence", kind: "experience", id: "fidelity-2024" })).toBe("Fidelity Investments");
+    expect(actionLabel({ type: "open_evidence", kind: "project", id: "deppy" })).toBe("Deppy: Your Virtual Companion");
   });
 });

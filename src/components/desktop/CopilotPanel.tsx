@@ -5,22 +5,32 @@ import SendIcon from "@mui/icons-material/Send";
 import { Box, Button, Chip, IconButton, InputBase, Stack, Typography } from "@mui/material";
 import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { asset } from "@/lib/asset";
-import { certifications, experience, projects } from "@/lib/content";
+import { actionLabel, evidenceLabel, parseDesktopAction, type DesktopAction } from "@/lib/desktop-actions";
 import { PHONE_ASSISTANT_ICON } from "@/lib/phone";
-import { askCopilot, COPILOT_LIMITS, CopilotError, type CopilotMessage, type CopilotReply, type EvidenceKind } from "@/lib/copilot";
+import { askCopilot, COPILOT_LIMITS, CopilotError, type CopilotMessage, type CopilotReply } from "@/lib/copilot";
 import { copilotIntro, type Role } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
 import { useActionRunner } from "@/components/ActionRunner";
 
 const PANEL_WIDTH = 400;
 
-function evidenceLabel(kind: EvidenceKind, id: string): string {
-  if (kind === "project") return projects.find((p) => p.id === id)?.title ?? "Project";
-  if (kind === "experience") return experience.find((e) => e.id === id)?.company ?? "Experience";
-  return certifications.find((c) => c.id === id)?.name ?? "Certification";
+/**
+ * The reply's actions as links: valid ones only, one per label, and none that
+ * repeats an evidence link already in the card.
+ */
+function answerLinks(reply: CopilotReply): { action: DesktopAction; label: string }[] {
+  const seen = new Set((reply.card?.points ?? []).flatMap((p) => (p.evidence ? [evidenceLabel(p.evidence.kind, p.evidence.id)] : [])));
+  const links: { action: DesktopAction; label: string }[] = [];
+  for (const raw of reply.actions) {
+    const action = parseDesktopAction(raw);
+    if (!action) continue;
+    const label = actionLabel(action);
+    if (seen.has(label)) continue;
+    seen.add(label);
+    links.push({ action, label });
+  }
+  return links;
 }
-
-const isResume = (a: unknown) => typeof a === "object" && a !== null && (a as { type?: unknown }).type === "open_resume";
 
 function Bubble({ from, children }: { from: "visitor" | "copilot" | "notice"; children: ReactNode }) {
   const visitor = from === "visitor";
@@ -46,8 +56,8 @@ function Bubble({ from, children }: { from: "visitor" | "copilot" | "notice"; ch
   );
 }
 
-function Answer({ reply, run }: { reply: CopilotReply; run: (action: unknown) => boolean }) {
-  const resume = reply.actions.find(isResume);
+function Answer({ reply, run, sheet }: { reply: CopilotReply; run: (action: unknown) => boolean; sheet: boolean }) {
+  const links = answerLinks(reply);
   return (
     <Bubble from="copilot">
       <Typography component="p" sx={{ fontSize: 14, m: 0 }}>
@@ -78,11 +88,21 @@ function Answer({ reply, run }: { reply: CopilotReply; run: (action: unknown) =>
           </Stack>
         </Box>
       )}
-      {resume !== undefined && (
-        // Opens a new tab, so it waits for a click instead of running on its own.
-        <Button size="small" variant="outlined" onClick={() => run(resume)} sx={{ mt: 1.25 }}>
-          Open résumé
-        </Button>
+      {links.length > 0 && (
+        // Nothing opens on its own: each window waits for the visitor's click.
+        <Stack direction="row" sx={{ mt: 1.25, flexWrap: "wrap", gap: 0.75 }} aria-label={sheet ? "Open an app" : "Open a window"}>
+          {links.map(({ action, label }) => (
+            <Button
+              key={label}
+              size="small"
+              variant="outlined"
+              onClick={() => run(action)}
+              sx={{ py: 0.25, minWidth: 0, fontSize: 12.5, textTransform: "none", color: tokens.accent, borderColor: "rgba(255,255,255,0.25)" }}
+            >
+              {label} ↗
+            </Button>
+          ))}
+        </Stack>
       )}
       {reply.sources.length > 0 && (
         <Typography component="p" sx={{ mt: 1, fontSize: 12, color: "rgba(255,255,255,0.6)" }}>
@@ -147,8 +167,6 @@ export function CopilotPanel({
       const reply = await askCopilot(message, role, history, controller.signal);
       setMessages((m) => [...m, { from: "copilot", reply }]);
       setRemaining(reply.remaining);
-      // Drive the desktop. run() re-checks every action against the allowlist.
-      reply.actions.filter((a) => !isResume(a)).forEach((a) => run(a));
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
       const err = e instanceof CopilotError ? e : new CopilotError("Something went wrong. Please try again.", 0);
@@ -248,7 +266,7 @@ export function CopilotPanel({
         )}
         {messages.map((m, i) =>
           m.from === "copilot" ? (
-            <Answer key={i} reply={m.reply} run={run} />
+            <Answer key={i} reply={m.reply} run={run} sheet={sheet} />
           ) : (
             <Bubble key={i} from={m.from}>
               {m.text}
