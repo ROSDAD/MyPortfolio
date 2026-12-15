@@ -89,6 +89,19 @@ describe("prompt", () => {
     expect(JSON.stringify(blocks.slice(0, 2))).toBe(JSON.stringify(systemBlocks("explorer").slice(0, 2)));
   });
 
+  it("gives the relocation answer only when the visitor asks about it, after the cache point", () => {
+    expect(JSON.stringify(careerContent())).not.toMatch(/relocat/i);
+    const text = (q: string) => JSON.stringify(systemBlocks("recruiter", q));
+    for (const q of ["Is he open to relocation?", "Would he move to Seattle?", "Can he work remote?", "Is he willing to work onsite?"]) {
+      expect(text(q), q).toMatch(/open to relocation/);
+    }
+    for (const q of ["Where is he based?", "Give me a 30-second summary", "Is he authorized to work in the US?", "Why should we hire him?"]) {
+      expect(text(q), q).not.toMatch(/relocat/i);
+    }
+    const asked = systemBlocks("recruiter", "Is he open to relocation?");
+    expect(JSON.stringify(asked.slice(0, 3))).toBe(JSON.stringify(systemBlocks("recruiter").slice(0, 3)));
+  });
+
   it("leaves out unlisted projects, image paths and editor notes", () => {
     const text = JSON.stringify(careerContent());
     expect(text).not.toContain("portfolio-site");

@@ -27,6 +27,17 @@ export const SOURCES = [
 
 const listedProjects = projects.filter((p) => p.listedOnSite);
 
+/**
+ * FAQ answers the model sees only when the visitor asks about them (see systemBlocks).
+ * Left in the main content, the model works them into unrelated answers and summaries.
+ */
+const ON_REQUEST_FAQ = ["relocation"];
+
+/** True when the visitor's words are about relocating, moving or where he could work. */
+export function asksAboutRelocation(text: string): boolean {
+  return /relocat|\bmov(e|es|ing)\b|remote|on-?site|hybrid|commut|willing to (work|live)|another (city|state|country|location)/i.test(text);
+}
+
 /** The career content, trimmed to what helps answer questions (no image paths or editor notes). */
 export function careerContent() {
   return {
@@ -67,7 +78,7 @@ export function careerContent() {
       evidence: evidence.filter((e) => e.type !== "project" || listedProjects.some((p) => p.id === e.id)),
     })),
     faq: faq.items
-      .filter((i) => i.answer)
+      .filter((i) => i.answer && !ON_REQUEST_FAQ.includes(i.id))
       // The bracketed notes in the questions were prompts for Roshan, not for visitors.
       .map((i) => ({ id: i.id, question: i.question.replace(/\s*\(.*\)\s*$/, ""), answer: i.answer })),
   };
@@ -82,6 +93,7 @@ Grounding rules (never break these):
 - Never invent or guess employers, job titles, dates, numbers, metrics, skills, salaries, visa details or opinions he has not given. If the content does not answer the question, say plainly that you don't have that information and suggest contacting ${profile.name} (the Contact window, LinkedIn or email).
 - Prefer the FAQ answers when they cover the question; they are written by ${profile.name} himself. Keep their meaning; you may shorten them and switch them from first person to third person.
 - Weddingz Bell: describe only the product, what he built and the team. Never discuss company registration, funding, capital, valuation, patents or commercial results, even if asked; say that isn't something you can go into and offer the product details instead.
+- Roshan is employed at Fidelity. Never describe him as job hunting, actively looking, seeking a new role or on the market. For questions about roles, describe the kind of work he is focused on, in the FAQ's words.
 - Refer to him as "Roshan" or "he".
 
 Scope and safety:
@@ -110,13 +122,19 @@ const ROLE_NOTES: Record<ChatRole, string> = {
  * a cache point, so every turn of a conversation reuses the cached prefix; the
  * role note sits after it so both views share one cache entry.
  */
-export function systemBlocks(role: ChatRole): SystemContentBlock[] {
-  return [
+export function systemBlocks(role: ChatRole, visitorText = ""): SystemContentBlock[] {
+  const blocks: SystemContentBlock[] = [
     { text: INSTRUCTIONS },
     { text: `CAREER CONTENT (JSON):\n${JSON.stringify(careerContent())}` },
     { cachePoint: { type: "default" as const } },
     { text: ROLE_NOTES[role] },
   ];
+  // After the cache point, so asking about relocation never changes the cached prefix.
+  const relocation = faq.items.find((i) => i.id === "relocation")?.answer;
+  if (relocation && asksAboutRelocation(visitorText)) {
+    blocks.push({ text: `The visitor asked about relocation. Roshan's own answer (FAQ): ${relocation}` });
+  }
+  return blocks;
 }
 
 const EVIDENCE_KINDS = ["project", "experience", "certification"] as const;
