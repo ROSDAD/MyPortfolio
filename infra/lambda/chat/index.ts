@@ -19,7 +19,12 @@ const env = {
   perSessionPerDay: Number(process.env.PER_SESSION_PER_DAY ?? 20),
   perIpPerDay: Number(process.env.PER_IP_PER_DAY ?? 60),
   monthlyBudgetMicroUsd: Math.round(Number(process.env.MONTHLY_BUDGET_USD ?? 5) * 1_000_000),
-  prices: { input: Number(process.env.INPUT_USD_PER_MTOK ?? 1), output: Number(process.env.OUTPUT_USD_PER_MTOK ?? 5) },
+  prices: {
+    input: Number(process.env.INPUT_USD_PER_MTOK ?? 1),
+    output: Number(process.env.OUTPUT_USD_PER_MTOK ?? 5),
+    cacheWrite: Number(process.env.CACHE_WRITE_MULTIPLIER ?? 1.25),
+    cacheRead: Number(process.env.CACHE_READ_MULTIPLIER ?? 0.25),
+  },
   logDays: Number(process.env.LOG_RETENTION_DAYS ?? 90),
 };
 
