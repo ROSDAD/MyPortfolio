@@ -122,7 +122,8 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
     const r = await bedrock.send(
       new ConverseCommand({
         modelId: env.modelId,
-        system: systemBlocks(role),
+        // The visitor's own words decide which on-request FAQ answers the model sees.
+        system: systemBlocks(role, [...history.filter((t) => t.role === "user").map((t) => t.text), message].join("\n")),
         messages,
         toolConfig: { tools: [replyTool], toolChoice: { tool: { name: "reply" } } },
         inferenceConfig: { maxTokens: 800, temperature: 0.2 },

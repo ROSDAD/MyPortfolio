@@ -15,8 +15,8 @@ export const roleCopy: Record<Role, { label: string; pitch: string }> = {
   explorer: { label: "Explorer", pitch: "The full story, at your own pace." },
 };
 
-/** Roshan's Assistant's opening line and suggested questions for each view. */
-export const copilotIntro: Record<Role, { greeting: string; phoneGreeting: string; prompts: readonly string[] }> = {
+/** Roshan's Assistant's opening line, suggested questions and later quick questions for each view. */
+export const copilotIntro: Record<Role, { greeting: string; phoneGreeting: string; prompts: readonly string[]; more: readonly string[] }> = {
   recruiter: {
     greeting: "Hi, I'm Roshan's Assistant. Ask me about his experience, skills or fit for your role, and I'll link you to the right windows as we go.",
     phoneGreeting: "Hi, I'm Roshan's Assistant. Ask me about his experience, skills or fit for your role, and I'll link you to the right apps as we go.",
@@ -26,6 +26,8 @@ export const copilotIntro: Record<Role, { greeting: string; phoneGreeting: strin
       "What has he built on AWS?",
       "Why should we hire him?",
     ],
+    /** More quick questions, offered above the input once the conversation has started. */
+    more: ["What does he do at Fidelity?", "Can I see his resume?", "What certifications does he have?", "Where is he based?", "How do I get in touch with him?"],
   },
   explorer: {
     greeting: "Hi, I'm Roshan's Assistant. Ask me anything about Roshan's work and projects, and I'll show you around the desktop.",
@@ -36,6 +38,7 @@ export const copilotIntro: Record<Role, { greeting: string; phoneGreeting: strin
       "What does he do at Fidelity?",
       "What does he do outside work?",
     ],
+    more: ["Tell me about Weddingz Bell", "Has he published any research?", "Which of his projects use Python?", "What certifications does he have?", "How do I get in touch with him?"],
   },
 };
 

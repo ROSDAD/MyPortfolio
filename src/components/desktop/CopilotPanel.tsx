@@ -141,6 +141,12 @@ export function CopilotPanel({
   const inputRef = useRef<HTMLInputElement>(null);
   const pending = useRef<AbortController | null>(null);
   const intro = copilotIntro[role];
+  // Once the conversation has started: up to three questions not asked yet, above the input.
+  const asked = new Set(messages.flatMap((m) => (m.from === "visitor" ? [m.text] : [])));
+  const quick =
+    messages.length > 0 && !busy && !closedCode
+      ? [...new Set([...intro.prompts, ...intro.more])].filter((p) => !asked.has(p)).slice(0, 3)
+      : [];
 
   useEffect(() => {
     // On a phone, focusing would pop the keyboard over the suggested questions.
@@ -281,6 +287,20 @@ export function CopilotPanel({
       </Stack>
 
       <Box component="form" onSubmit={submit} sx={{ px: 1.5, pt: 1, pb: sheet ? "max(10px, env(safe-area-inset-bottom))" : 1.25, borderTop: `1px solid ${tokens.border}` }}>
+        {quick.length > 0 && (
+          <Stack direction="row" sx={{ flexWrap: "wrap", gap: 0.75, mb: 1 }} aria-label="Quick questions">
+            {quick.map((p) => (
+              <Chip
+                key={p}
+                label={p}
+                size="small"
+                onClick={() => void ask(p)}
+                variant="outlined"
+                sx={{ color: "rgba(255,255,255,0.9)", borderColor: "rgba(255,255,255,0.25)", fontSize: 12.5, height: "auto", py: 0.25, "& .MuiChip-label": { whiteSpace: "normal" } }}
+              />
+            ))}
+          </Stack>
+        )}
         <Stack direction="row" sx={{ alignItems: "flex-end", gap: 1, bgcolor: "rgba(255,255,255,0.06)", borderRadius: 1.5, pl: 1.5, pr: 0.5, py: 0.5 }}>
           <InputBase
             inputRef={inputRef}
