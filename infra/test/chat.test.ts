@@ -2,16 +2,16 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { costMicroUsd } from "../lambda/chat/budget";
-import { formatDigest } from "../lambda/chat/digest";
+import { centralDay, centralTime, formatDigest, regionOf, utcDaysFor, whereLine, yesterdayInCentral, type LoggedExchange } from "../lambda/chat/digest";
 import { APP_IDS, careerContent, cleanReply, systemBlocks } from "../lambda/chat/prompt";
-import { CHAT_LIMITS, validateChat } from "../lambda/chat/validate";
+import { CHAT_LIMITS, cleanContext, validateChat } from "../lambda/chat/validate";
 
 const session = "0f8c2d3e-4a5b-4c6d-8e9f-0a1b2c3d4e5f";
 
 describe("validateChat", () => {
   it("accepts a question and defaults to the explorer view", () => {
     const r = validateChat({ message: "  What does he do?  ", sessionId: session });
-    expect(r).toEqual({ ok: true, value: { message: "What does he do?", sessionId: session, role: "explorer", history: [] } });
+    expect(r).toEqual({ ok: true, value: { message: "What does he do?", sessionId: session, role: "explorer", history: [], context: {} } });
   });
 
   it("rejects empty, oversized and session-less requests", () => {
@@ -132,24 +132,97 @@ describe("costMicroUsd", () => {
   });
 });
 
-describe("formatDigest", () => {
-  it("groups by session and reports totals", () => {
-    const row = (session: string, at: string, question: string) => ({
-      at: `2026-12-12T${at}:00.000Z#abcd`,
-      session,
-      role: "recruiter",
-      question,
-      answer: "An answer.",
-      sources: "Experience",
-      actions: "open_app",
-      microUsd: 1500,
+describe("digest dates in Central time", () => {
+  it("picks yesterday's Texas date, around midnight and across daylight saving", () => {
+    // 12:30 AM CST on Dec 16 (06:30 UTC): yesterday is Dec 15.
+    expect(yesterdayInCentral(new Date("2026-12-16T06:30:00Z"))).toBe("2026-12-15");
+    // 11 PM CST on Dec 15 is 05:00 UTC on Dec 16, but still Dec 15 in Texas.
+    expect(yesterdayInCentral(new Date("2026-12-16T05:00:00Z"))).toBe("2026-12-14");
+    // The 13:00 UTC run in summer (8 AM CDT).
+    expect(yesterdayInCentral(new Date("2026-07-04T13:00:00Z"))).toBe("2026-07-03");
+  });
+
+  it("reads Central days and times from logged UTC times", () => {
+    expect(centralDay("2026-12-16T04:59:00.000Z#abcd")).toBe("2026-12-15");
+    expect(centralDay("2026-12-16T06:00:00.000Z#abcd")).toBe("2026-12-16");
+    expect(centralTime("2026-12-15T21:42:00.000Z#abcd")).toBe("3:42 PM CST");
+    expect(centralTime("2026-07-03T21:42:00.000Z#abcd")).toBe("4:42 PM CDT");
+    expect(utcDaysFor("2026-12-31")).toEqual(["2026-12-31", "2027-01-01"]);
+  });
+});
+
+describe("digest: where a visitor was", () => {
+  it("names regions and devices, and says when the source is unknown", () => {
+    expect(regionOf("America/Chicago")).toBe("US Central");
+    expect(regionOf("Europe/Berlin")).toBe("Berlin");
+    expect(regionOf("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
+    expect(regionOf(undefined)).toBeUndefined();
+    expect(whereLine({ device: "phone", timeZone: "Asia/Kolkata", from: "linkedin.com" })).toBe("📱 Phone  ·  🌎 India  ·  ↪ from linkedin.com");
+    expect(whereLine({})).toBe("↪ direct visit or unknown");
+  });
+
+  it("keeps only well-formed context from the browser", () => {
+    expect(cleanContext({ device: "phone", timeZone: "America/Chicago", from: "LinkedIn.com" })).toEqual({
+      device: "phone",
+      timeZone: "America/Chicago",
+      from: "linkedin.com",
     });
-    const { subject, text } = formatDigest("2026-12-12", [row("aaaa1111", "10:00", "Q1"), row("aaaa1111", "10:01", "Q2"), row("bbbb2222", "11:00", "Q3")]);
-    expect(subject).toBe("Assistant digest 2026-12-12: 3 questions");
-    expect(text).toContain("3 questions from 2 visitor sessions");
-    expect(text).toContain("=== Session aaaa1111 (recruiter view) ===");
-    expect(text).toContain("[10:01] Q: Q2");
+    expect(cleanContext({ device: "fridge", timeZone: "<script>", from: "https://evil.example/path?x=1" })).toEqual({});
+    expect(cleanContext("nope")).toEqual({});
+    const v = validateChat({ message: "Hi", sessionId: "0123456789abcdef", role: "recruiter", context: { device: "desktop" } });
+    expect(v.ok && v.value.context).toEqual({ device: "desktop" });
+  });
+});
+
+describe("formatDigest", () => {
+  const row = (session: string, at: string, question: string, extra: Partial<LoggedExchange> = {}): LoggedExchange => ({
+    at: `2026-12-15T${at}:00.000Z#abcd`,
+    session,
+    role: "recruiter",
+    question,
+    answer: "An answer.",
+    sources: "Experience",
+    actions: "open_app",
+    microUsd: 1500,
+    ...extra,
+  });
+  const rows = [
+    row("bbbb2222", "21:00", "Q3", { role: "explorer", device: "phone", timeZone: "America/Chicago", from: "linkedin.com" }),
+    row("aaaa1111", "16:01", "Q2"),
+    row("aaaa1111", "16:00", "Q1 <b>bold</b> & more", { device: "desktop", timeZone: "Asia/Kolkata" }),
+  ];
+
+  it("numbers visitors in the order they arrived, with Central times and totals", () => {
+    const { subject, text } = formatDigest("2026-12-15", rows);
+    expect(subject).toBe("Assistant digest, Tuesday, December 15, 2026: 3 questions from 2 visitors");
+    expect(text).toContain("3 questions from 2 visitors (1 recruiter, 1 explorer)");
+    expect(text).toContain("VISITOR 1 · Recruiter view · 10:00 AM CST");
+    expect(text).toContain("💻 Desktop  ·  🌎 India  ·  ↪ direct visit or unknown");
+    expect(text).toContain("VISITOR 2 · Explorer view · 3:00 PM CST");
+    expect(text).toContain("[10:01 AM CST] Q: Q2");
     expect(text).toContain("$0.0045");
+    expect(text.indexOf("Q1")).toBeLessThan(text.indexOf("Q2"));
+  });
+
+  it("builds an HTML email with one card per visitor, escaping visitor text", () => {
+    const { html } = formatDigest("2026-12-15", rows);
+    expect(html.match(/>Visitor \d/g)).toEqual([">Visitor 1", ">Visitor 2"]);
+    expect(html).toContain("Q1 &lt;b&gt;bold&lt;/b&gt; &amp; more");
+    expect(html).not.toContain("<b>bold</b>");
+    expect(html).toContain("10:00 AM – 10:01 AM CST");
+    expect(html).toContain("↪ from linkedin.com");
+    expect(html).toContain("(Central time)");
+  });
+});
+
+describe("linkName", () => {
+  it("names offered links in words for the digest", async () => {
+    const { linkName } = await import("../lambda/chat/index");
+    expect(linkName({ type: "open_app", app: "experience" })).toBe("Experience");
+    expect(linkName({ type: "open_app", app: "projects", filter: { tag: "Python" } })).toBe("Projects: Python");
+    expect(linkName({ type: "highlight_skill", skill: "Kubernetes" })).toBe("Skills: Kubernetes");
+    expect(linkName({ type: "open_resume" })).toBe("Résumé");
+    expect(linkName({ type: "open_evidence", kind: "project", id: "deppy" })).toBe("Project: deppy");
   });
 });
 

@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent, type R
 import { asset } from "@/lib/asset";
 import { actionLabel, evidenceLabel, parseDesktopAction, type DesktopAction } from "@/lib/desktop-actions";
 import { PHONE_ASSISTANT_ICON } from "@/lib/phone";
-import { askCopilot, COPILOT_LIMITS, CopilotError, type CopilotMessage, type CopilotReply } from "@/lib/copilot";
+import { askCopilot, COPILOT_LIMITS, CopilotError, visitContext, type CopilotMessage, type CopilotReply } from "@/lib/copilot";
 import { copilotIntro, type Role } from "@/lib/roles";
 import { tokens } from "@/theme/theme";
 import { useActionRunner } from "@/components/ActionRunner";
@@ -170,7 +170,7 @@ export function CopilotPanel({
     const controller = new AbortController();
     pending.current = controller;
     try {
-      const reply = await askCopilot(message, role, history, controller.signal);
+      const reply = await askCopilot(message, role, history, controller.signal, visitContext(sheet));
       setMessages((m) => [...m, { from: "copilot", reply }]);
       setRemaining(reply.remaining);
     } catch (e) {
@@ -319,7 +319,7 @@ export function CopilotPanel({
           </IconButton>
         </Stack>
         <Typography sx={{ mt: 0.75, fontSize: 11, color: "rgba(255,255,255,0.55)", lineHeight: 1.4 }}>
-          AI answers can be wrong; the {sheet ? "apps" : "windows"} have the details. Questions are kept for 90 days, without names or IP addresses, to improve answers.
+          AI answers can be wrong; the {sheet ? "apps" : "windows"} have the details. Questions are kept for 90 days to improve answers, with the device type, time zone and referring site, but no names or IP addresses.
           {remaining !== undefined && remaining <= 5 && ` ${remaining} question${remaining === 1 ? "" : "s"} left today.`}
         </Typography>
       </Box>

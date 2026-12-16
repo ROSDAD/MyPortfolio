@@ -1,6 +1,7 @@
 // POST /chat: Roshan's Assistant. Validate, check the monthly budget and per-visitor
 // limits, ask Bedrock (grounded in content/ only), validate its structured reply,
-// then log the exchange for the daily digest. No names, emails or IPs are stored.
+// then log the exchange for the daily digest. No names, emails or IPs are stored;
+// the device type, browser time zone and referring domain are, when sent.
 import { BedrockRuntimeClient, ConverseCommand, type Message } from "@aws-sdk/client-bedrock-runtime";
 import { DynamoDBClient, GetItemCommand, PutItemCommand, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
@@ -8,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { hashId, json, underLimit } from "../shared/http";
 import { costMicroUsd, monthKey } from "./budget";
 import { cleanReply, replyTool, systemBlocks, type Reply } from "./prompt";
-import { validateChat } from "./validate";
+import { validateChat, type VisitContext } from "./validate";
 
 const env = {
   /** Off until Bedrock model access is granted: the panel works, questions get OFFLINE_MESSAGE. */
@@ -58,7 +59,29 @@ async function addSpend(microUsd: number) {
   );
 }
 
-async function logExchange(item: { session: string; role: string; question: string; reply: Reply; microUsd: number }) {
+/** A link offered under an answer, in words for the digest: "Experience", "Projects: Python", "Résumé". */
+export function linkName(a: Record<string, unknown>): string {
+  const cap = (s: unknown) => String(s).charAt(0).toUpperCase() + String(s).slice(1);
+  switch (a.type) {
+    case "open_app": {
+      const tag = (a.filter as { tag?: unknown } | undefined)?.tag;
+      return tag ? `${cap(a.app)}: ${String(tag)}` : cap(a.app);
+    }
+    case "filter_projects":
+      return `Projects: ${String(a.tag)}`;
+    case "highlight_skill":
+      return `Skills: ${String(a.skill)}`;
+    case "open_resume":
+      return "Résumé";
+    case "open_evidence":
+      return `${cap(a.kind)}: ${String(a.id)}`;
+    default:
+      return String(a.type);
+  }
+}
+
+async function logExchange(item: { session: string; role: string; question: string; reply: Reply; microUsd: number; context: VisitContext }) {
+  const { device, timeZone, from } = item.context;
   const now = new Date();
   await ddb.send(
     new PutItemCommand({
@@ -72,8 +95,11 @@ async function logExchange(item: { session: string; role: string; question: stri
         answer: { S: item.reply.answer },
         ...(item.reply.card ? { card: { S: JSON.stringify(item.reply.card) } } : {}),
         sources: { S: item.reply.sources.join(", ") },
-        actions: { S: item.reply.actions.map((a) => String(a.type)).join(", ") },
+        actions: { S: item.reply.actions.map(linkName).join(", ") },
         microUsd: { N: String(item.microUsd) },
+        ...(device ? { device: { S: device } } : {}),
+        ...(timeZone ? { timeZone: { S: timeZone } } : {}),
+        ...(from ? { from: { S: from } } : {}),
         expiresAt: { N: String(Math.floor(now.getTime() / 1000) + env.logDays * 86400) },
       },
     }),
@@ -91,7 +117,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   }
   const v = validateChat(body);
   if (!v.ok) return json(400, { error: v.error });
-  const { message, sessionId, role, history } = v.value;
+  const { message, sessionId, role, history, context } = v.value;
 
   if ((await spentMicroUsd()) >= env.monthlyBudgetMicroUsd) {
     return json(429, { error: BUDGET_MESSAGE, code: "budget" });
@@ -145,7 +171,7 @@ export async function handler(event: APIGatewayProxyEventV2): Promise<APIGateway
   };
 
   try {
-    await logExchange({ session: session.slice(0, 8), role, question: message, reply, microUsd });
+    await logExchange({ session: session.slice(0, 8), role, question: message, reply, microUsd, context });
   } catch (e) {
     // The visitor still gets their answer if logging fails.
     console.error("log_error", (e as Error).name);

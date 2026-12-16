@@ -193,7 +193,8 @@ export class PortfolioStack extends Stack {
       integration: new integrations.HttpLambdaIntegration("ChatIntegration", chatFn),
     });
 
-    // Daily digest of yesterday's questions, emailed at 13:00 UTC (morning in Texas).
+    // Daily digest of the previous day in Texas (America/Chicago), emailed at 13:00 UTC:
+    // 7 AM Central in winter (CST), 8 AM in summer (CDT).
     const digestFn = new nodejs.NodejsFunction(this, "ChatDigestFn", {
       entry: join(here, "..", "lambda", "chat", "digest.ts"),
       runtime: lambda.Runtime.NODEJS_24_X,
