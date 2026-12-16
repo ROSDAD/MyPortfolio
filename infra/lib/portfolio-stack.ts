@@ -136,7 +136,7 @@ export class PortfolioStack extends Stack {
       stageName: "$default",
       autoDeploy: true,
       // A hard ceiling in front of the Lambda, on top of its own per-IP limits.
-      throttle: { rateLimit: 2, burstLimit: 5 },
+      throttle: { rateLimit: 5, burstLimit: 10 },
     });
     api.addRoutes({
       path: "/contact",
@@ -193,6 +193,44 @@ export class PortfolioStack extends Stack {
       integration: new integrations.HttpLambdaIntegration("ChatIntegration", chatFn),
     });
 
+    // ---- Site visits: an anonymous count for the daily digest ---------------
+    // One row per browser per Central day, keyed by the hashed browser id. The page
+    // posts with navigator.sendBeacon (text/plain, so no CORS preflight); only the live
+    // site's origins count, and crawlers and automated browsers are skipped.
+    const siteVisits = new dynamodb.TableV2(this, "SiteVisits", {
+      partitionKey: { name: "day", type: dynamodb.AttributeType.STRING },
+      sortKey: { name: "visitor", type: dynamodb.AttributeType.STRING },
+      billing: dynamodb.Billing.onDemand(),
+      timeToLiveAttribute: "expiresAt",
+      removalPolicy: RemovalPolicy.DESTROY,
+    });
+    const visitFn = new nodejs.NodejsFunction(this, "VisitFn", {
+      entry: join(here, "..", "lambda", "visit", "index.ts"),
+      runtime: lambda.Runtime.NODEJS_24_X,
+      architecture: lambda.Architecture.ARM_64,
+      memorySize: 128,
+      timeout: Duration.seconds(5),
+      logGroup: new logs.LogGroup(this, "VisitFnLogs", {
+        retention: logs.RetentionDays.ONE_MONTH,
+        removalPolicy: RemovalPolicy.DESTROY,
+      }),
+      environment: {
+        VISIT_TABLE_NAME: siteVisits.tableName,
+        TABLE_NAME: table.tableName,
+        ALLOWED_ORIGINS: siteOrigins.filter((o) => !o.startsWith("http://localhost")).join(","),
+        PER_IP_PER_DAY: "200",
+        LOG_RETENTION_DAYS: "90",
+      },
+      bundling: { minify: true, target: "node24", format: nodejs.OutputFormat.ESM },
+    });
+    siteVisits.grantWriteData(visitFn);
+    table.grantReadWriteData(visitFn);
+    api.addRoutes({
+      path: "/visit",
+      methods: [apigw.HttpMethod.POST],
+      integration: new integrations.HttpLambdaIntegration("VisitIntegration", visitFn),
+    });
+
     // Daily digest of the previous day in Texas (America/Chicago), emailed at 13:00 UTC:
     // 7 AM Central in winter (CST), 8 AM in summer (CDT).
     const digestFn = new nodejs.NodejsFunction(this, "ChatDigestFn", {
@@ -205,10 +243,16 @@ export class PortfolioStack extends Stack {
         retention: logs.RetentionDays.ONE_MONTH,
         removalPolicy: RemovalPolicy.DESTROY,
       }),
-      environment: { LOG_TABLE_NAME: chatLogs.tableName, DIGEST_TO: cfg.contactTo, DIGEST_FROM: cfg.contactFrom },
+      environment: {
+        LOG_TABLE_NAME: chatLogs.tableName,
+        VISIT_TABLE_NAME: siteVisits.tableName,
+        DIGEST_TO: cfg.contactTo,
+        DIGEST_FROM: cfg.contactFrom,
+      },
       bundling: { minify: true, target: "node24", format: nodejs.OutputFormat.ESM },
     });
     chatLogs.grantReadData(digestFn);
+    siteVisits.grantReadData(digestFn);
     domainIdentity.grantSendEmail(digestFn);
     recipientIdentity.grantSendEmail(digestFn);
     new events.Rule(this, "ChatDigestSchedule", {

@@ -1,6 +1,7 @@
 import { Box } from "@mui/material";
 import { Desktop } from "@/components/desktop/Desktop";
 import { MobileLayout } from "@/components/mobile/MobileLayout";
+import { VisitTracker } from "@/components/VisitTracker";
 
 /**
  * Both layouts are pre-rendered; CSS picks one (globals.css: below 900px wide, or a
@@ -10,6 +11,7 @@ import { MobileLayout } from "@/components/mobile/MobileLayout";
 export default function Home() {
   return (
     <>
+      <VisitTracker />
       <Box className="layout-desktop">
         <Desktop />
       </Box>

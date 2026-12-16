@@ -12,6 +12,9 @@ export const json = (statusCode: number, body: object): APIGatewayProxyResultV2 
 /** One-way hash so counters and logs never hold a raw IP or session id. */
 export const hashId = (value: string) => createHash("sha256").update(value).digest("hex").slice(0, 32);
 
+/** How a browser's random id is stored, in the chat log and the visit table alike, so the two can be matched. */
+export const visitorKey = (visitor: string) => hashId(`visitor:${visitor}`).slice(0, 8);
+
 /**
  * Atomically increments a counter in the rate-limit table; false once it would
  * pass `limit`. Returns the new count when under the limit.

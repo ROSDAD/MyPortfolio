@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { costMicroUsd } from "../lambda/chat/budget";
-import { centralDay, centralTime, formatDigest, groupVisitors, regionOf, viewStats, utcDaysFor, whereLine, yesterdayInCentral, type LoggedExchange } from "../lambda/chat/digest";
+import { centralDay, centralTime, formatDigest, groupVisitors, regionOf, trafficStats, viewStats, type SiteVisit, utcDaysFor, whereLine, yesterdayInCentral, type LoggedExchange } from "../lambda/chat/digest";
 import { APP_IDS, careerContent, cleanReply, systemBlocks } from "../lambda/chat/prompt";
 import { CHAT_LIMITS, cleanContext, validateChat } from "../lambda/chat/validate";
 
@@ -196,13 +196,12 @@ describe("formatDigest", () => {
 
   it("numbers visitors in the order they arrived, with Central times and totals", () => {
     const { subject, text } = formatDigest("2026-12-15", rows);
-    expect(subject).toBe("Roshan's Assistant: chats from Tue, Dec 15 · 3 questions, 2 visitors (1 recruiter)");
+    expect(subject).toBe("Roshan's Portfolio: Tue, Dec 15 · 2 visitors (1 recruiter) · 3 questions");
     // No recruiter count when there were none; singular for one.
     expect(formatDigest("2026-12-15", [row("cccc3333", "18:00", "Q", { role: "explorer" })]).subject).toBe(
-      "Roshan's Assistant: chats from Tue, Dec 15 · 1 question, 1 visitor",
+      "Roshan's Portfolio: Tue, Dec 15 · 1 visitor · 1 question",
     );
-    expect(text).toContain("3 questions from 2 unique visitors.");
-    expect(text).toContain("Recruiter view: 2 questions from 1 visitor. Explorer view: 1 question from 1 visitor.");
+    expect(text).toContain("Assistant: 3 questions from 2 visitors (Recruiter view 2, Explorer view 1). Estimated model cost: $0.0045.");
     expect(text).toContain("VISITOR 1 · Recruiter view · 10:00 AM CST");
     expect(text).toContain("💻 Desktop  ·  🌎 India  ·  ↪ direct visit or unknown");
     expect(text).toContain("VISITOR 2 · Explorer view · 3:00 PM CST");
@@ -223,11 +222,50 @@ describe("formatDigest", () => {
     expect(viewStats(visitors, "recruiter")).toEqual({ questions: 2, visitors: 1 });
     expect(viewStats(visitors, "explorer")).toEqual({ questions: 2, visitors: 2 });
     const { subject, text, html } = formatDigest("2026-12-15", mixed);
-    expect(subject).toContain("4 questions, 2 visitors (1 recruiter)");
-    expect(text).toContain("2 unique visitors (1 used both views)");
+    expect(subject).toContain("2 visitors (1 recruiter) · 4 questions");
+    expect(text).toContain("Picked a view: Recruiter 1, Explorer 2 (1 both).");
     expect(text).toContain("VISITOR 1 · Recruiter + Explorer views");
     expect(text).toContain("(Explorer) Q: E1");
     expect(html).toContain("switched views");
+  });
+
+  const visit = (visitor: string, extra: Partial<SiteVisit> = {}): SiteVisit => ({
+    visitor,
+    first: "2026-12-15T15:00:00.000Z",
+    last: "2026-12-15T15:05:00.000Z",
+    loads: 1,
+    roles: [],
+    ...extra,
+  });
+
+  it("merges site visits with the chat log, one person per browser", () => {
+    const visits = [
+      visit("v1", { roles: ["recruiter"], device: "desktop", timeZone: "America/Chicago", from: "linkedin.com", loads: 2 }),
+      visit("v2", { roles: ["explorer"], device: "phone", timeZone: "Asia/Kolkata" }),
+      visit("v3", { device: "phone", from: "linkedin.com" }),
+    ];
+    // v1 also asked the assistant from the explorer view; an old log row has no browser id.
+    const chats = [row("tab-0001", "16:00", "E1", { visitor: "v1", role: "explorer" }), row("old-tab-01", "17:00", "R1")];
+    const t = trafficStats(visits, groupVisitors(chats));
+    expect(t).toMatchObject({ visitors: 4, loads: 4, recruiter: 2, explorer: 2, both: 1, noView: 1, usedAssistant: 2 });
+    expect(t.sources).toEqual([["direct", 2], ["linkedin.com", 2]]);
+    expect(t.devices).toEqual([["📱 Phone", 2], ["💻 Desktop", 1]]);
+    expect(t.regions).toEqual([["India", 1], ["US Central", 1]]);
+
+    const { subject, text, html } = formatDigest("2026-12-15", chats, visits);
+    expect(subject).toBe("Roshan's Portfolio: Tue, Dec 15 · 4 visitors (2 recruiters) · 2 questions");
+    expect(text).toContain("4 visitors opened the site 4 times.");
+    expect(text).toContain("Picked a view: Recruiter 2, Explorer 2 (1 both); 1 left at the lock screen.");
+    expect(text).toContain("Came from: direct 2  ·  linkedin.com 2");
+    expect(html).toContain("Site traffic");
+    expect(html).toContain("used the assistant");
+  });
+
+  it("still reports a day with visitors but no questions", () => {
+    const { subject, text, html } = formatDigest("2026-12-15", [], [visit("v1", { roles: ["recruiter"] })]);
+    expect(subject).toBe("Roshan's Portfolio: Tue, Dec 15 · 1 visitor (1 recruiter) · 0 questions");
+    expect(text).toContain("Assistant: no questions.");
+    expect(html).toContain("Nobody asked the assistant anything.");
   });
 
   it("builds an HTML email with one card per visitor, escaping visitor text", () => {

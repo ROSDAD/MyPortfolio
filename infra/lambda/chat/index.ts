@@ -6,7 +6,7 @@ import { BedrockRuntimeClient, ConverseCommand, type Message } from "@aws-sdk/cl
 import { DynamoDBClient, GetItemCommand, PutItemCommand, UpdateItemCommand } from "@aws-sdk/client-dynamodb";
 import type { APIGatewayProxyEventV2, APIGatewayProxyResultV2 } from "aws-lambda";
 import { randomUUID } from "node:crypto";
-import { hashId, json, underLimit } from "../shared/http";
+import { hashId, json, underLimit, visitorKey } from "../shared/http";
 import { costMicroUsd, monthKey } from "./budget";
 import { cleanReply, replyTool, systemBlocks, type Reply } from "./prompt";
 import { validateChat, type VisitContext } from "./validate";
@@ -83,7 +83,7 @@ export function linkName(a: Record<string, unknown>): string {
 async function logExchange(item: { session: string; role: string; question: string; reply: Reply; microUsd: number; context: VisitContext }) {
   const { device, timeZone, from } = item.context;
   // Hashed like the session id, so the log never holds the browser's own id.
-  const visitor = item.context.visitor ? hashId(`visitor:${item.context.visitor}`).slice(0, 8) : undefined;
+  const visitor = item.context.visitor ? visitorKey(item.context.visitor) : undefined;
   const now = new Date();
   await ddb.send(
     new PutItemCommand({

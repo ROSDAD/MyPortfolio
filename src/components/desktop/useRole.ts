@@ -1,6 +1,7 @@
 "use client";
 import { useSyncExternalStore } from "react";
 import { isRole, ROLE_STORAGE_KEY, type Role } from "@/lib/roles";
+import { sendVisit } from "@/lib/visits";
 
 // The role lives on <html data-role> (set before paint by roleBootScript) and in
 // localStorage. This tiny store keeps React in sync with both.
@@ -33,6 +34,7 @@ export function setRole(role: Role) {
     // Storage blocked: the role still applies for this visit.
   }
   listeners.forEach((l) => l());
+  sendVisit("view", role);
 }
 
 export const isFirstVisit = () => document.documentElement.dataset.firstVisit !== undefined;

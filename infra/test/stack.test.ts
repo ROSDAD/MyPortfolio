@@ -84,7 +84,7 @@ describe("PortfolioStack", () => {
 
   it("throttles the contact API and caps the budget", () => {
     t.hasResourceProperties("AWS::ApiGatewayV2::Stage", {
-      DefaultRouteSettings: { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 5 },
+      DefaultRouteSettings: { ThrottlingRateLimit: 5, ThrottlingBurstLimit: 10 },
     });
     t.hasResourceProperties("AWS::Budgets::Budget", {
       Budget: Match.objectLike({ BudgetLimit: { Amount: 10, Unit: "USD" } }),
@@ -111,6 +111,9 @@ describe("PortfolioStack", () => {
       Environment: { Variables: Match.objectLike({ CHAT_ENABLED: "true", MODEL_ID: "us.amazon.nova-2-lite-v1:0", MONTHLY_BUDGET_USD: "5", CACHE_WRITE_MULTIPLIER: "0", CACHE_READ_MULTIPLIER: "0.25" }) },
     });
     t.hasResourceProperties("AWS::Events::Rule", { ScheduleExpression: "cron(0 13 * * ? *)" });
+    t.hasResourceProperties("AWS::Lambda::Function", {
+      Environment: { Variables: Match.objectLike({ LOG_TABLE_NAME: Match.anyValue(), VISIT_TABLE_NAME: Match.anyValue(), DIGEST_TO: Match.anyValue() }) },
+    });
     t.hasResourceProperties("AWS::DynamoDB::GlobalTable", {
       KeySchema: [
         { AttributeName: "day", KeyType: "HASH" },
@@ -118,6 +121,24 @@ describe("PortfolioStack", () => {
       ],
       TimeToLiveSpecification: { AttributeName: "expiresAt", Enabled: true },
     });
+  });
+
+  it("counts site visits on /visit, from the live site only", () => {
+    t.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: "POST /visit" });
+    t.hasResourceProperties("AWS::DynamoDB::GlobalTable", {
+      KeySchema: [
+        { AttributeName: "day", KeyType: "HASH" },
+        { AttributeName: "visitor", KeyType: "RANGE" },
+      ],
+      TimeToLiveSpecification: { AttributeName: "expiresAt", Enabled: true },
+    });
+    const visitFns = t.findResources("AWS::Lambda::Function", {
+      Properties: { Environment: { Variables: Match.objectLike({ VISIT_TABLE_NAME: Match.anyValue(), ALLOWED_ORIGINS: Match.anyValue() }) } },
+    });
+    const origins = Object.values(visitFns).map((r) => (r as { Properties: { Environment: { Variables: { ALLOWED_ORIGINS: unknown } } } }).Properties.Environment.Variables.ALLOWED_ORIGINS);
+    expect(origins).toHaveLength(1);
+    expect(JSON.stringify(origins[0])).toContain("https://www.");
+    expect(JSON.stringify(origins[0])).not.toContain("localhost");
   });
 
   it("lets the Lambda read only its own secret", () => {
