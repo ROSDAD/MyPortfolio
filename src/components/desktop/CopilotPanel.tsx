@@ -319,7 +319,7 @@ export function CopilotPanel({
           </IconButton>
         </Stack>
         <Typography sx={{ mt: 0.75, fontSize: 11, color: "rgba(255,255,255,0.55)", lineHeight: 1.4 }}>
-          AI answers can be wrong; the {sheet ? "apps" : "windows"} have the details. Questions are kept for 90 days to improve answers, with the device type, time zone and referring site, but no names or IP addresses.
+          AI answers can be wrong; the {sheet ? "apps" : "windows"} have the details. Questions are kept for 90 days to improve answers, with an anonymous browser ID, the device type, time zone and referring site, but no names or IP addresses.
           {remaining !== undefined && remaining <= 5 && ` ${remaining} question${remaining === 1 ? "" : "s"} left today.`}
         </Typography>
       </Box>

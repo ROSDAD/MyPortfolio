@@ -21,6 +21,8 @@ export interface VisitContext {
   timeZone?: string;
   /** The referring site, as a bare domain. */
   from?: string;
+  /** A random id kept in the visitor's browser (hashed before it is stored). */
+  visitor?: string;
 }
 
 export interface ChatRequest {
@@ -44,6 +46,7 @@ export function cleanContext(input: unknown): VisitContext {
     const from = input.from.toLowerCase();
     if (DOMAIN.test(from)) out.from = from;
   }
+  if (typeof input.visitor === "string" && SESSION_ID.test(input.visitor)) out.visitor = input.visitor;
   return out;
 }
 

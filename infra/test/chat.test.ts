@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { costMicroUsd } from "../lambda/chat/budget";
-import { centralDay, centralTime, formatDigest, regionOf, utcDaysFor, whereLine, yesterdayInCentral, type LoggedExchange } from "../lambda/chat/digest";
+import { centralDay, centralTime, formatDigest, groupVisitors, regionOf, viewStats, utcDaysFor, whereLine, yesterdayInCentral, type LoggedExchange } from "../lambda/chat/digest";
 import { APP_IDS, careerContent, cleanReply, systemBlocks } from "../lambda/chat/prompt";
 import { CHAT_LIMITS, cleanContext, validateChat } from "../lambda/chat/validate";
 
@@ -169,6 +169,8 @@ describe("digest: where a visitor was", () => {
     });
     expect(cleanContext({ device: "fridge", timeZone: "<script>", from: "https://evil.example/path?x=1" })).toEqual({});
     expect(cleanContext("nope")).toEqual({});
+    expect(cleanContext({ visitor: "0123456789abcdef0123" })).toEqual({ visitor: "0123456789abcdef0123" });
+    expect(cleanContext({ visitor: "short" })).toEqual({});
     const v = validateChat({ message: "Hi", sessionId: "0123456789abcdef", role: "recruiter", context: { device: "desktop" } });
     expect(v.ok && v.value.context).toEqual({ device: "desktop" });
   });
@@ -199,13 +201,33 @@ describe("formatDigest", () => {
     expect(formatDigest("2026-12-15", [row("cccc3333", "18:00", "Q", { role: "explorer" })]).subject).toBe(
       "Roshan's Assistant: chats from Tue, Dec 15 · 1 question, 1 visitor",
     );
-    expect(text).toContain("3 questions from 2 visitors (1 recruiter, 1 explorer)");
+    expect(text).toContain("3 questions from 2 unique visitors.");
+    expect(text).toContain("Recruiter view: 2 questions from 1 visitor. Explorer view: 1 question from 1 visitor.");
     expect(text).toContain("VISITOR 1 · Recruiter view · 10:00 AM CST");
     expect(text).toContain("💻 Desktop  ·  🌎 India  ·  ↪ direct visit or unknown");
     expect(text).toContain("VISITOR 2 · Explorer view · 3:00 PM CST");
     expect(text).toContain("[10:01 AM CST] Q: Q2");
     expect(text).toContain("$0.0045");
     expect(text.indexOf("Q1")).toBeLessThan(text.indexOf("Q2"));
+  });
+
+  it("counts one browser across tabs and both views as one visitor", () => {
+    const mixed = [
+      row("tab-one-0001", "16:00", "R1", { visitor: "v1" }),
+      row("tab-two-0002", "16:05", "E1", { visitor: "v1", role: "explorer" }),
+      row("tab-one-0001", "16:10", "R2", { visitor: "v1" }),
+      row("old-session1", "17:00", "X1", { role: "explorer" }),
+    ];
+    const visitors = groupVisitors(mixed);
+    expect(visitors.map((v) => [v.roles, v.rows.length])).toEqual([[["recruiter", "explorer"], 3], [["explorer"], 1]]);
+    expect(viewStats(visitors, "recruiter")).toEqual({ questions: 2, visitors: 1 });
+    expect(viewStats(visitors, "explorer")).toEqual({ questions: 2, visitors: 2 });
+    const { subject, text, html } = formatDigest("2026-12-15", mixed);
+    expect(subject).toContain("4 questions, 2 visitors (1 recruiter)");
+    expect(text).toContain("2 unique visitors (1 used both views)");
+    expect(text).toContain("VISITOR 1 · Recruiter + Explorer views");
+    expect(text).toContain("(Explorer) Q: E1");
+    expect(html).toContain("switched views");
   });
 
   it("builds an HTML email with one card per visitor, escaping visitor text", () => {

@@ -91,6 +91,27 @@ export interface VisitContext {
   device: "desktop" | "tablet" | "phone";
   timeZone?: string;
   from?: string;
+  /** A random id kept in this browser, so the digest can count unique visitors. */
+  visitor?: string;
+}
+
+const VISITOR_KEY = "portfolio.visitor";
+
+/**
+ * An anonymous id for this browser: random, never tied to a name or address, kept
+ * across tabs and visits. Lets one person's tabs, views and return visits be counted
+ * once. Undefined when storage is blocked.
+ */
+export function visitorId(): string | undefined {
+  try {
+    const saved = localStorage.getItem(VISITOR_KEY);
+    if (saved && /^[A-Za-z0-9-]{16,64}$/.test(saved)) return saved;
+    const id = crypto.randomUUID();
+    localStorage.setItem(VISITOR_KEY, id);
+    return id;
+  } catch {
+    return undefined;
+  }
 }
 
 export function visitContext(phoneLayout: boolean): VisitContext {
@@ -108,7 +129,7 @@ export function visitContext(phoneLayout: boolean): VisitContext {
   } catch {
     // An unreadable referrer is left out.
   }
-  return { device, timeZone, from };
+  return { device, timeZone, from, visitor: visitorId() };
 }
 
 export async function askCopilot(

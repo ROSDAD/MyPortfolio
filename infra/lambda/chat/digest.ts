@@ -27,6 +27,8 @@ export interface LoggedExchange {
   device?: string;
   timeZone?: string;
   from?: string;
+  /** Hashed anonymous browser id: the same person across tabs, views and visits. */
+  visitor?: string;
 }
 
 // ---- Dates and times in Central time ----------------------------------------
@@ -98,21 +100,36 @@ export function whereLine(r: Pick<LoggedExchange, "device" | "timeZone" | "from"
 
 // ---- Formatting -----------------------------------------------------------------
 
-interface Session {
+export interface Visitor {
   id: string;
-  role: string;
+  /** The views they asked from, in the order they first used them. */
+  roles: string[];
   rows: LoggedExchange[];
 }
 
-/** Sessions in the order they started, each with its questions in time order. */
-export function groupSessions(rows: LoggedExchange[]): Session[] {
-  const map = new Map<string, Session>();
+/**
+ * Unique visitors in the order they arrived, each with their questions in time order.
+ * One person is one browser id, across tabs and both views; older logs without one
+ * fall back to the tab's session.
+ */
+export function groupVisitors(rows: LoggedExchange[]): Visitor[] {
+  const map = new Map<string, Visitor>();
   for (const r of [...rows].sort((a, b) => a.at.localeCompare(b.at))) {
-    const s = map.get(r.session) ?? { id: r.session, role: r.role, rows: [] };
-    s.rows.push(r);
-    map.set(r.session, s);
+    const key = r.visitor ? `v:${r.visitor}` : `s:${r.session}`;
+    const v = map.get(key) ?? { id: r.visitor ?? r.session, roles: [], rows: [] };
+    if (!v.roles.includes(r.role)) v.roles.push(r.role);
+    v.rows.push(r);
+    map.set(key, v);
   }
   return [...map.values()];
+}
+
+/** Questions and unique visitors for one view. A visitor who used both views counts in each. */
+export function viewStats(visitors: Visitor[], role: string): { questions: number; visitors: number } {
+  return {
+    questions: visitors.reduce((n, v) => n + v.rows.filter((r) => r.role === role).length, 0),
+    visitors: visitors.filter((v) => v.roles.includes(role)).length,
+  };
 }
 
 function parseCard(card?: string): { title: string; points: string[] } | undefined {
@@ -135,24 +152,34 @@ const ROLE_STYLE: Record<string, { label: string; color: string; tint: string }>
 const roleStyle = (role: string) => ROLE_STYLE[role] ?? { label: role, color: "#555", tint: "#f2f2f2" };
 
 export function formatDigest(day: string, rows: LoggedExchange[]): { subject: string; text: string; html: string } {
-  const sessions = groupSessions(rows);
+  const visitors = groupVisitors(rows);
   const usd = rows.reduce((sum, r) => sum + r.microUsd, 0) / 1_000_000;
   const dateLabel = longDayFormat.format(new Date(`${day}T12:00:00Z`));
-  const recruiters = sessions.filter((s) => s.role === "recruiter").length;
-  const summary = `${plural(rows.length, "question")} from ${plural(sessions.length, "visitor")} (${recruiters} recruiter, ${sessions.length - recruiters} explorer). Estimated model cost: $${usd.toFixed(4)}.`;
+  const rec = viewStats(visitors, "recruiter");
+  const exp = viewStats(visitors, "explorer");
+  const both = visitors.filter((v) => v.roles.length > 1).length;
+  const viewLine = (label: string, s: { questions: number; visitors: number }) => `${label}: ${plural(s.questions, "question")} from ${plural(s.visitors, "visitor")}`;
+  const summary = [
+    `${plural(rows.length, "question")} from ${plural(visitors.length, "unique visitor")}${both ? ` (${both} used both views)` : ""}.`,
+    `${viewLine("Recruiter view", rec)}. ${viewLine("Explorer view", exp)}.`,
+    `Estimated model cost: $${usd.toFixed(4)}.`,
+  ].join("\n");
   // Which day's chats, first, so it reads at a glance in an inbox list.
-  const subject = `Roshan's Assistant: chats from ${shortDayFormat.format(new Date(`${day}T12:00:00Z`))} · ${plural(rows.length, "question")}, ${plural(sessions.length, "visitor")}${recruiters ? ` (${recruiters} recruiter${recruiters === 1 ? "" : "s"})` : ""}`;
+  const subject = `Roshan's Assistant: chats from ${shortDayFormat.format(new Date(`${day}T12:00:00Z`))} · ${plural(rows.length, "question")}, ${plural(visitors.length, "visitor")}${rec.visitors ? ` (${rec.visitors} recruiter${rec.visitors === 1 ? "" : "s"})` : ""}`;
+
+  const viewsLabel = (v: Visitor) => `${v.roles.map((r) => roleStyle(r).label).join(" + ")} view${v.roles.length > 1 ? "s" : ""}`;
 
   // Plain text, for mail apps that don't show HTML.
   const text: string[] = [`Roshan's Assistant: ${dateLabel} (Central time)`, summary, ""];
-  sessions.forEach((s, i) => {
-    const first = s.rows[0]!;
+  visitors.forEach((v, i) => {
+    const first = v.rows[0]!;
+    const mixed = v.roles.length > 1;
     text.push("━".repeat(48));
-    text.push(`VISITOR ${i + 1} · ${roleStyle(s.role).label} view · ${centralTime(first.at)}`);
+    text.push(`VISITOR ${i + 1} · ${viewsLabel(v)} · ${centralTime(first.at)}`);
     text.push(whereLine(first));
     text.push("━".repeat(48));
-    for (const r of s.rows) {
-      text.push(`[${centralTime(r.at)}] Q: ${r.question}`);
+    for (const r of v.rows) {
+      text.push(`[${centralTime(r.at)}]${mixed ? ` (${roleStyle(r.role).label})` : ""} Q: ${r.question}`);
       text.push(`A: ${r.answer}`);
       const card = parseCard(r.card);
       if (card) {
@@ -168,25 +195,40 @@ export function formatDigest(day: string, rows: LoggedExchange[]): { subject: st
 
   // HTML: tables and inline styles, which every mail app renders.
   const stat = (value: string | number, label: string) =>
-    `<td style="padding:0 18px 0 0;"><div style="font-size:22px;font-weight:700;color:#fff;">${esc(String(value))}</div><div style="font-size:12px;color:#c7d2e0;">${esc(label)}</div></td>`;
+    `<td style="padding:0 22px 0 0;vertical-align:top;"><div style="font-size:24px;font-weight:700;color:#fff;">${esc(String(value))}</div><div style="font-size:12px;color:#c7d2e0;">${esc(label)}</div></td>`;
+  const viewTile = (role: string, s: { questions: number; visitors: number }) => {
+    const st = roleStyle(role);
+    return `<td width="50%" style="padding:0 6px;vertical-align:top;">
+      <div style="padding:10px 12px;border-radius:8px;background:rgba(255,255,255,0.08);border-top:3px solid ${st.color};">
+        <div style="font-size:12px;font-weight:600;color:#fff;">${esc(st.label)} view</div>
+        <div style="font-size:13px;color:#c7d2e0;margin-top:2px;"><b style="color:#fff;">${s.visitors}</b> ${s.visitors === 1 ? "visitor" : "visitors"} · <b style="color:#fff;">${s.questions}</b> ${s.questions === 1 ? "question" : "questions"}</div>
+      </div></td>`;
+  };
+  const badge = (role: string) => {
+    const st = roleStyle(role);
+    return `<span style="display:inline-block;margin-left:6px;padding:2px 9px;border-radius:999px;background:${st.color};color:#fff;font-size:11px;font-weight:600;vertical-align:middle;">${esc(st.label)}</span>`;
+  };
 
-  const sessionHtml = sessions
-    .map((s, i) => {
-      const st = roleStyle(s.role);
-      const first = s.rows[0]!;
-      const last = s.rows[s.rows.length - 1]!;
-      const span = s.rows.length > 1 ? `${centralTime(first.at).replace(/ C[SD]T$/, "")} – ${centralTime(last.at)}` : centralTime(first.at);
-      const exchanges = s.rows
+  const visitorHtml = visitors
+    .map((v, i) => {
+      const st = roleStyle(v.roles[0]!);
+      const mixed = v.roles.length > 1;
+      const first = v.rows[0]!;
+      const last = v.rows[v.rows.length - 1]!;
+      const span = v.rows.length > 1 ? `${centralTime(first.at).replace(/ C[SD]T$/, "")} – ${centralTime(last.at)}` : centralTime(first.at);
+      const exchanges = v.rows
         .map((r) => {
+          const rs = roleStyle(r.role);
           const card = parseCard(r.card);
           const cardHtml = card
             ? `<div style="margin-top:8px;padding:10px 12px;border:1px solid #e3e6ea;border-radius:8px;background:#fff;"><div style="font-weight:600;font-size:13px;margin-bottom:4px;">${esc(card.title)}</div><ul style="margin:0;padding-left:18px;font-size:13px;color:#333;">${card.points.map((p) => `<li style="margin:2px 0;">${esc(p)}</li>`).join("")}</ul></div>`
             : "";
           const meta = [r.sources && `Sources: ${r.sources}`, r.actions && `Links: ${r.actions}`].filter(Boolean).join("  ·  ");
+          const viewTag = mixed ? ` · <span style="color:${rs.color};font-weight:600;">${esc(rs.label)} view</span>` : "";
           return `
           <tr><td style="padding:10px 0 0;">
-            <div style="font-size:11px;color:#888;margin-bottom:3px;">${esc(centralTime(r.at))}</div>
-            <div style="display:inline-block;max-width:92%;padding:8px 12px;border-radius:12px 12px 12px 2px;background:${st.tint};color:#111;font-size:14px;font-weight:600;">${esc(r.question)}</div>
+            <div style="font-size:11px;color:#888;margin-bottom:3px;">${esc(centralTime(r.at))}${viewTag}</div>
+            <div style="display:inline-block;max-width:92%;padding:8px 12px;border-radius:12px 12px 12px 2px;background:${rs.tint};color:#111;font-size:14px;font-weight:600;">${esc(r.question)}</div>
           </td></tr>
           <tr><td style="padding:6px 0 0 18px;">
             <div style="padding:9px 12px;border-radius:12px 12px 2px 12px;background:#f4f5f7;color:#222;font-size:14px;line-height:1.5;">${esc(r.answer)}${cardHtml}</div>
@@ -196,15 +238,13 @@ export function formatDigest(day: string, rows: LoggedExchange[]): { subject: st
         .join("");
       return `
       <tr><td style="padding:0 0 18px;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:#fff;border:1px solid #e3e6ea;border-left:5px solid ${st.color};border-radius:10px;">
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:separate;background:#fff;border:1px solid #e3e6ea;border-left:5px solid ${mixed ? "#7c3aed" : st.color};border-radius:10px;">
           <tr><td style="padding:14px 16px 4px;">
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-              <td style="font-size:16px;font-weight:700;color:#111;">Visitor ${i + 1}
-                <span style="display:inline-block;margin-left:8px;padding:2px 9px;border-radius:999px;background:${st.color};color:#fff;font-size:11px;font-weight:600;vertical-align:middle;">${esc(st.label)}</span>
-              </td>
-              <td align="right" style="font-size:12px;color:#666;white-space:nowrap;">${esc(span)} · ${esc(plural(s.rows.length, "question"))}</td>
+              <td style="font-size:16px;font-weight:700;color:#111;">Visitor ${i + 1}${v.roles.map(badge).join("")}</td>
+              <td align="right" style="font-size:12px;color:#666;white-space:nowrap;">${esc(span)} · ${esc(plural(v.rows.length, "question"))}</td>
             </tr></table>
-            <div style="font-size:12px;color:#555;margin-top:6px;">${esc(whereLine(first))}</div>
+            <div style="font-size:12px;color:#555;margin-top:6px;">${esc(whereLine(first))}${mixed ? `  ·  <span style="color:#7c3aed;">switched views</span>` : ""}</div>
           </td></tr>
           <tr><td style="padding:0 16px 14px;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0">${exchanges}</table></td></tr>
         </table>
@@ -219,14 +259,17 @@ export function formatDigest(day: string, rows: LoggedExchange[]): { subject: st
         <div style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#8fa3bf;">Roshan's Assistant · Daily digest</div>
         <div style="font-size:20px;font-weight:700;color:#fff;margin:4px 0 14px;">${esc(dateLabel)} <span style="font-size:13px;font-weight:400;color:#8fa3bf;">(Central time)</span></div>
         <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-          ${stat(rows.length, rows.length === 1 ? "question" : "questions")}${stat(sessions.length, sessions.length === 1 ? "visitor" : "visitors")}${stat(recruiters, "recruiter")}${stat(sessions.length - recruiters, "explorer")}${stat(`$${usd.toFixed(4)}`, "model cost")}
+          ${stat(visitors.length, visitors.length === 1 ? "unique visitor" : "unique visitors")}${stat(rows.length, rows.length === 1 ? "question" : "questions")}${both ? stat(both, "used both views") : ""}${stat(`$${usd.toFixed(4)}`, "model cost")}
+        </tr></table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:14px -6px 0;"><tr>
+          ${viewTile("recruiter", rec)}${viewTile("explorer", exp)}
         </tr></table>
       </td></tr>
       <tr><td style="padding:18px 16px 4px;background:#eef1f5;">
-        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${sessionHtml}</table>
+        <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${visitorHtml}</table>
       </td></tr>
       <tr><td style="padding:4px 16px 20px;font-size:11px;color:#8a94a3;text-align:center;">
-        Where: the device and browser time zone (a rough region) and the referring site, as sent by the visitor's browser. No names or IP addresses are kept. Logs are deleted after 90 days.
+        A visitor is one browser (an anonymous random ID), across tabs and both views. Where: the device, browser time zone (a rough region) and referring site, as sent by the browser. No names or IP addresses are kept. Logs are deleted after 90 days.
       </td></tr>
     </table>
   </td></tr></table>
@@ -269,6 +312,7 @@ async function rowsForUtcDay(utcDay: string): Promise<LoggedExchange[]> {
         device: i.device?.S,
         timeZone: i.timeZone?.S,
         from: i.from?.S,
+        visitor: i.visitor?.S,
       });
     }
     start = r.LastEvaluatedKey;

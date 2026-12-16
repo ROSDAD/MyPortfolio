@@ -82,6 +82,8 @@ export function linkName(a: Record<string, unknown>): string {
 
 async function logExchange(item: { session: string; role: string; question: string; reply: Reply; microUsd: number; context: VisitContext }) {
   const { device, timeZone, from } = item.context;
+  // Hashed like the session id, so the log never holds the browser's own id.
+  const visitor = item.context.visitor ? hashId(`visitor:${item.context.visitor}`).slice(0, 8) : undefined;
   const now = new Date();
   await ddb.send(
     new PutItemCommand({
@@ -100,6 +102,7 @@ async function logExchange(item: { session: string; role: string; question: stri
         ...(device ? { device: { S: device } } : {}),
         ...(timeZone ? { timeZone: { S: timeZone } } : {}),
         ...(from ? { from: { S: from } } : {}),
+        ...(visitor ? { visitor: { S: visitor } } : {}),
         expiresAt: { N: String(Math.floor(now.getTime() / 1000) + env.logDays * 86400) },
       },
     }),
