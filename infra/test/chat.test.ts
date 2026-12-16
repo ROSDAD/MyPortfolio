@@ -194,7 +194,11 @@ describe("formatDigest", () => {
 
   it("numbers visitors in the order they arrived, with Central times and totals", () => {
     const { subject, text } = formatDigest("2026-12-15", rows);
-    expect(subject).toBe("Assistant digest, Tuesday, December 15, 2026: 3 questions from 2 visitors");
+    expect(subject).toBe("Roshan's Assistant: chats from Tue, Dec 15 · 3 questions, 2 visitors (1 recruiter)");
+    // No recruiter count when there were none; singular for one.
+    expect(formatDigest("2026-12-15", [row("cccc3333", "18:00", "Q", { role: "explorer" })]).subject).toBe(
+      "Roshan's Assistant: chats from Tue, Dec 15 · 1 question, 1 visitor",
+    );
     expect(text).toContain("3 questions from 2 visitors (1 recruiter, 1 explorer)");
     expect(text).toContain("VISITOR 1 · Recruiter view · 10:00 AM CST");
     expect(text).toContain("💻 Desktop  ·  🌎 India  ·  ↪ direct visit or unknown");

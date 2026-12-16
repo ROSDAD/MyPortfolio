@@ -34,6 +34,7 @@ export interface LoggedExchange {
 const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: DIGEST_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit" });
 const timeFormat = new Intl.DateTimeFormat("en-US", { timeZone: DIGEST_TIME_ZONE, hour: "numeric", minute: "2-digit", timeZoneName: "short" });
 const longDayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long", month: "long", day: "numeric", year: "numeric" });
+const shortDayFormat = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
 
 const instant = (at: string) => new Date(at.split("#")[0]!);
 
@@ -139,7 +140,8 @@ export function formatDigest(day: string, rows: LoggedExchange[]): { subject: st
   const dateLabel = longDayFormat.format(new Date(`${day}T12:00:00Z`));
   const recruiters = sessions.filter((s) => s.role === "recruiter").length;
   const summary = `${plural(rows.length, "question")} from ${plural(sessions.length, "visitor")} (${recruiters} recruiter, ${sessions.length - recruiters} explorer). Estimated model cost: $${usd.toFixed(4)}.`;
-  const subject = `Assistant digest, ${dateLabel}: ${plural(rows.length, "question")} from ${plural(sessions.length, "visitor")}`;
+  // Which day's chats, first, so it reads at a glance in an inbox list.
+  const subject = `Roshan's Assistant: chats from ${shortDayFormat.format(new Date(`${day}T12:00:00Z`))} · ${plural(rows.length, "question")}, ${plural(sessions.length, "visitor")}${recruiters ? ` (${recruiters} recruiter${recruiters === 1 ? "" : "s"})` : ""}`;
 
   // Plain text, for mail apps that don't show HTML.
   const text: string[] = [`Roshan's Assistant: ${dateLabel} (Central time)`, summary, ""];
