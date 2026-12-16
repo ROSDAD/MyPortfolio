@@ -82,14 +82,70 @@ export function buildHistory(messages: CopilotMessage[]): { role: "user" | "assi
   return recent[0]?.role === "assistant" ? recent.slice(1) : recent;
 }
 
-export async function askCopilot(message: string, role: Role, history: CopilotMessage[], signal?: AbortSignal): Promise<CopilotReply> {
+/**
+ * Where a question comes from, for Roshan's daily digest. Nothing identifying: the
+ * layout in use, the browser's time zone (a rough region) and the site the visitor
+ * came from, as a bare domain.
+ */
+export interface VisitContext {
+  device: "desktop" | "tablet" | "phone";
+  timeZone?: string;
+  from?: string;
+  /** A random id kept in this browser, so the digest can count unique visitors. */
+  visitor?: string;
+}
+
+const VISITOR_KEY = "portfolio.visitor";
+
+/**
+ * An anonymous id for this browser: random, never tied to a name or address, kept
+ * across tabs and visits. Lets one person's tabs, views and return visits be counted
+ * once. Undefined when storage is blocked.
+ */
+export function visitorId(): string | undefined {
+  try {
+    const saved = localStorage.getItem(VISITOR_KEY);
+    if (saved && /^[A-Za-z0-9-]{16,64}$/.test(saved)) return saved;
+    const id = crypto.randomUUID();
+    localStorage.setItem(VISITOR_KEY, id);
+    return id;
+  } catch {
+    return undefined;
+  }
+}
+
+export function visitContext(phoneLayout: boolean): VisitContext {
+  const device = phoneLayout ? "phone" : navigator.maxTouchPoints > 1 ? "tablet" : "desktop";
+  let timeZone: string | undefined;
+  try {
+    timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    // Older browsers: no time zone.
+  }
+  let from: string | undefined;
+  try {
+    const host = document.referrer ? new URL(document.referrer).hostname : "";
+    if (host && host !== location.hostname) from = host.replace(/^www\./, "");
+  } catch {
+    // An unreadable referrer is left out.
+  }
+  return { device, timeZone, from, visitor: visitorId() };
+}
+
+export async function askCopilot(
+  message: string,
+  role: Role,
+  history: CopilotMessage[],
+  signal?: AbortSignal,
+  context?: VisitContext,
+): Promise<CopilotReply> {
   if (!CHAT_API_URL) throw new CopilotError("Roshan's Assistant is not configured on this copy of the site.", 0);
   let res: Response;
   try {
     res = await fetch(CHAT_API_URL, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ message, role, sessionId: sessionId(), history: buildHistory(history) }),
+      body: JSON.stringify({ message, role, sessionId: sessionId(), history: buildHistory(history), context }),
       signal,
     });
   } catch (e) {

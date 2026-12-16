@@ -14,11 +14,40 @@ export interface ChatTurn {
   text: string;
 }
 
+/** Where the question came from, for the daily digest. Never identifying. */
+export interface VisitContext {
+  device?: "desktop" | "tablet" | "phone";
+  /** An IANA time zone such as America/Chicago: a rough region, not a location. */
+  timeZone?: string;
+  /** The referring site, as a bare domain. */
+  from?: string;
+  /** A random id kept in the visitor's browser (hashed before it is stored). */
+  visitor?: string;
+}
+
 export interface ChatRequest {
   message: string;
   sessionId: string;
   role: ChatRole;
   history: ChatTurn[];
+  context: VisitContext;
+}
+
+const TIME_ZONE = /^[A-Za-z]+(?:\/[A-Za-z0-9_+-]+){0,2}$/;
+const DOMAIN = /^(?=.{1,100}$)[a-z0-9-]+(?:\.[a-z0-9-]+)+$/;
+
+/** Keeps only well-formed context fields; anything else is dropped, never an error. */
+export function cleanContext(input: unknown): VisitContext {
+  if (!isRecord(input)) return {};
+  const out: VisitContext = {};
+  if (input.device === "desktop" || input.device === "tablet" || input.device === "phone") out.device = input.device;
+  if (typeof input.timeZone === "string" && input.timeZone.length <= 40 && TIME_ZONE.test(input.timeZone)) out.timeZone = input.timeZone;
+  if (typeof input.from === "string") {
+    const from = input.from.toLowerCase();
+    if (DOMAIN.test(from)) out.from = from;
+  }
+  if (typeof input.visitor === "string" && SESSION_ID.test(input.visitor)) out.visitor = input.visitor;
+  return out;
 }
 
 type Result = { ok: true; value: ChatRequest } | { ok: false; error: string };
@@ -58,5 +87,5 @@ export function validateChat(body: unknown): Result {
   if (!alternating) return { ok: false, error: "History turns must alternate." };
   if (history.length % 2 === 1) history.pop();
 
-  return { ok: true, value: { message, sessionId: body.sessionId, role, history } };
+  return { ok: true, value: { message, sessionId: body.sessionId, role, history, context: cleanContext(body.context) } };
 }
